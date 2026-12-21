@@ -18,8 +18,8 @@ function summarize(t: ToolRun): string {
       return `${f || 'all'} → ${o.count ?? 0} found`;
     }
     case 'get_menu': return `${o.restaurant?.name ?? i.restaurant_id} · ${o.dishes?.length ?? 0} dishes fit you`;
-    case 'add_to_cart': case 'update_cart_item': return o.items ? `${o.items.length} line${o.items.length === 1 ? '' : 's'} · ₹${o.total_rupees}` : '';
-    case 'preview_order': return `₹${o.summary?.total_rupees} · ${o.summary?.eta_min} min${o.requires_acknowledgement?.length ? ' · needs re-confirm' : ''}`;
+    case 'add_to_cart': case 'update_cart_item': return o.items ? `${o.items.length} line${o.items.length === 1 ? '' : 's'} · ₹${o.total_rupees?.toFixed?.(2)}` : '';
+    case 'preview_order': return `₹${o.summary?.total_rupees?.toFixed?.(2)} · ${o.summary?.eta_min} min${o.requires_acknowledgement?.length ? ' · needs re-confirm' : ''}`;
     case 'place_order': return `${o.order_id} · ${o.status}`;
     case 'track_order': case 'cancel_order': return `${o.order_id} · ${o.status}`;
     case 'view_cart': return o.empty ? 'empty' : `₹${o.total_rupees}`;

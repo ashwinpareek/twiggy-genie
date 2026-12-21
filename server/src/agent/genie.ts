@@ -54,12 +54,12 @@ export async function connectMcp(token: string, base = process.env.MCP_SELF_URL 
 
 export interface TurnInput {
   user: User; token: string; message: string; history: ModelMessage[]; state: GateState;
-  emit: (e: GenieEvent) => void; modelSpec?: string; signal?: AbortSignal; mcp?: Client;
+  emit: (e: GenieEvent) => void; modelSpec?: string; signal?: AbortSignal; mcp?: Client; model?: import('ai').LanguageModel;
 }
 
 export async function runTurn(t: TurnInput) {
   const t0 = Date.now();
-  const choice = pickModel(t.modelSpec);
+  const choice = t.model ? { id: 'test', model: t.model, price: [0, 0] as [number, number] } : pickModel(t.modelSpec);
   const state: GateState = { ...t.state, turn: t.state.turn + 1, yesTurns: [...(t.state.yesTurns ?? [])] };
   if (isAffirmative(t.message)) state.yesTurns.push(state.turn);
   const mcp = t.mcp ?? (await connectMcp(t.token));

@@ -18,7 +18,7 @@ export async function api<T = any>(path: string, init: RequestInit & { json?: un
   return body as T;
 }
 
-export const inr = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+export const inr = (n: number) => '₹' + n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const DIETS = [
   { id: 'veg', label: 'Vegetarian' },
   { id: 'jain', label: 'Jain' },
