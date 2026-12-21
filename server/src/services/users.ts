@@ -11,9 +11,19 @@ export interface User {
   city: string; address: string; lat: number; lng: number; is_eval: boolean;
 }
 
+// For PATCH: same fields, no defaults, all optional (defaults would overwrite real values).
+export const ProfilePatch = z.object({
+  diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']),
+  allergens: z.array(z.string().max(40)).max(20),
+  city: z.string().min(2).max(40),
+  budget: z.number().positive().max(100000),
+  name: z.string().max(60),
+  address: z.string().max(200),
+}).partial();
+
 export const ProfileInput = z.object({
   diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).default('veg'),
-  allergens: z.array(z.string()).default([]),
+  allergens: z.array(z.string().max(40)).max(20).default([]),
   city: z.string().min(2).default('Bengaluru'),
   budget: z.number().positive().max(100000).default(500),
   name: z.string().max(60).optional(),
@@ -51,7 +61,7 @@ export async function createUser(input: z.input<typeof ProfileInput> & { email?:
   }
 }
 
-export async function updateProfile(userId: string, patch: Partial<z.input<typeof ProfileInput>>): Promise<User> {
+export async function updateProfile(userId: string, patch: z.infer<typeof ProfilePatch>): Promise<User> {
   const cur = await getUser(userId);
   const p = ProfileInput.parse({
     diet: patch.diet ?? cur.diet, allergens: patch.allergens ?? cur.allergens, city: patch.city ?? cur.city,

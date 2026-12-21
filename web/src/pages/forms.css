@@ -1,0 +1,30 @@
+.auth { min-height: 100svh; display: grid; place-items: center; padding: 80px 20px 40px; }
+.auth-logo { position: fixed; top: 18px; left: 22px; text-decoration: none; }
+.auth-card { width: min(100%, 470px); display: grid; gap: 16px; background: var(--paper); padding: clamp(26px, 4vw, 40px); border-radius: var(--r-lg); box-shadow: 0 30px 60px -30px rgba(24,58,43,.35), 0 0 0 1px var(--line); }
+.auth-card h1 { margin: 0; font-size: 2.4rem; line-height: 1; letter-spacing: -0.035em; color: var(--leaf); font-variation-settings: 'wdth' 80; }
+.auth-sub { margin: -4px 0 4px; color: var(--muted); }
+.auth-card .btn { justify-content: center; }
+.auth-switch { margin: 0; font-size: .92rem; color: var(--muted); text-align: center; }
+.auth-switch button { background: none; border: 0; padding: 0; color: var(--leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.form-error { margin: 0; color: var(--chilli); font-size: .92rem; }
+
+.field { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); min-width: 0; }
+.field input, .field select, .field textarea {
+  border: 1.5px solid var(--steel-3); background: #fff; border-radius: 12px; padding: 11px 13px; font-size: 1rem; color: var(--ink);
+  transition: border-color .2s, box-shadow .2s; width: 100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 4px rgba(24,58,43,.1); }
+
+.pf { display: grid; gap: 16px; }
+.pf-group { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pf-group legend { font-size: .88rem; color: var(--muted); margin-bottom: 7px; padding: 0; }
+.pf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--steel-2); padding: 4px; border-radius: 12px; gap: 3px; }
+.seg label { text-align: center; padding: 8px 4px; border-radius: 9px; font-size: .9rem; cursor: pointer; transition: background .2s, color .2s; }
+.seg label.on { background: var(--leaf); color: var(--paper); }
+.seg input, .chips input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:focus-visible), .chips label:has(input:focus-visible) { outline: 2.5px solid var(--leaf); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label { position: relative; padding: 6px 11px; border-radius: 999px; font-size: .88rem; cursor: pointer; border: 1.5px solid var(--steel-3); background: #fff; transition: all .2s; text-transform: capitalize; }
+.chips label.on { background: var(--chilli); border-color: var(--chilli); color: #fff; }
+.chips label.on::before { content: 'no '; }

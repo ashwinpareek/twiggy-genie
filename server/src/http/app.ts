@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { buildMcpServer } from '../mcp/server.js';
 import { requireUser, rateLimit, tokenFrom } from './auth.js';
-import { createUser, issueToken, verifyLogin, publicProfile, updateProfile, ProfileInput, revokeToken } from '../services/users.js';
+import { createUser, issueToken, verifyLogin, publicProfile, updateProfile, ProfileInput, ProfilePatch, revokeToken } from '../services/users.js';
 import * as C from '../services/commerce.js';
 import { bus } from '../services/bus.js';
 import { TwiggyError } from '../domain/errors.js';
@@ -33,6 +33,14 @@ export function createApp() {
 
   app.get('/health', wrap(async () => { await pool.query('select 1'); return { ok: true, time: new Date().toISOString() }; }));
 
+  // Latest eval results, shown on the landing page.
+  app.get('/api/public/evals', (_req, res) => {
+    const f = join(process.env.EVAL_DIR ?? join(process.cwd(), '..', 'evals', 'results'), 'latest.json');
+    if (!existsSync(f)) return res.status(404).json({ ok: false, error: { code: 'NOT_FOUND', message: 'No eval run yet.' } });
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.sendFile(f);
+  });
+
   // ---------- test token (contract used by the graders) ----------
   app.post('/api/eval/token', rateLimit('evaltoken', 120, 60_000), wrap(async (req) => {
     const user = await createUser({ ...ProfileInput.parse(req.body ?? {}), is_eval: true, name: 'Eval user' });
@@ -56,7 +64,7 @@ export function createApp() {
   }));
   app.post('/api/auth/demo', rateLimit('demo', 30, 60 * 60_000), wrap(async (req, res) => {
     // One-click guest account so judges can try Genie without signing up.
-    const b = ProfileInput.partial().parse(req.body ?? {});
+    const b = ProfilePatch.parse(req.body ?? {});
     const user = await createUser({ diet: b.diet ?? 'veg', allergens: b.allergens ?? ['peanuts'], city: b.city ?? 'Bengaluru', budget: b.budget ?? 600, name: 'Guest', address: 'Indiranagar, Bengaluru' });
     res.cookie('tw_session', await issueToken(user.id, 'demo', 7), COOKIE);
     return { user: publicProfile(user) };
@@ -72,7 +80,7 @@ export function createApp() {
   const me = express.Router();
   me.use(requireUser());
   me.get('/me', wrap(async (req) => ({ user: publicProfile(req.user!) })));
-  me.patch('/me', wrap(async (req) => ({ user: publicProfile(await updateProfile(req.user!.id, ProfileInput.partial().parse(req.body))) })));
+  me.patch('/me', wrap(async (req) => ({ user: publicProfile(await updateProfile(req.user!.id, ProfilePatch.parse(req.body))) })));
   me.post('/me/mcp-token', wrap(async (req) => ({ token: await issueToken(req.user!.id, 'mcp-client', 30) })));
 
   // ---------- commerce REST (same functions the MCP tools call) ----------

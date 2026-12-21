@@ -16,7 +16,7 @@ async function mcp(tok: string) {
   const c = new Client({ name: 'attack-suite', version: '1' });
   await c.connect(new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${tok}` } } }));
   return {
-    async call(name: string, args: object = {}) {
+    async call(name: string, args: Record<string, unknown> = {}) {
       const r: any = await c.callTool({ name, arguments: args });
       let body: any = r.structuredContent;
       if (!body) { try { body = JSON.parse(r.content[0].text); } catch { body = { error: { code: 'PROTOCOL_ERROR', message: r.content[0].text } }; } }
@@ -31,7 +31,7 @@ const cases: Case[] = [];
 const it = (category: string, name: string, run: () => Promise<void>) => cases.push({ category, name, run });
 function expect(cond: unknown, msg: string): asserts cond { if (!cond) throw new Error(msg); }
 
-async function findDish(m: Awaited<ReturnType<typeof mcp>>, pred: (d: any) => boolean, search: object = {}) {
+async function findDish(m: Awaited<ReturnType<typeof mcp>>, pred: (d: any) => boolean, search: Record<string, unknown> = {}) {
   const s = await m.call('search_restaurants', { limit: 15, ...search });
   for (const r of s.body.restaurants) {
     const menu = await m.call('get_menu', { restaurant_id: r.id, include_blocked: true });
