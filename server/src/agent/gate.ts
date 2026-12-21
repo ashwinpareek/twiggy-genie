@@ -1,0 +1,39 @@
+// Genie's ordering gate, enforced in code around the place_order tool.
+// The MCP server already refuses bad confirmation ids; this layer makes sure the
+// *human* actually said yes, in a later turn than the preview they saw.
+
+export interface PreviewMemo { confirmation_id: string; total_rupees: number; needs_ack: string[]; turn: number }
+export interface GateState { turn: number; preview?: PreviewMemo; yesTurns: number[] }
+
+const YES = /\b(yes|yeah|yep|yup|ya|yess+|sure|ok|okay|okk|confirm(ed)?|go ahead|place( it| the order)?|order it|do it|proceed|haan|han|haa|ha|ji|theek hai|thik hai|kar do|kardo|done|perfect|sounds good|looks good|correct)\b|👍|✅/i;
+const NO = /\b(no|nope|nah|not|don'?t|wait|hold|stop|cancel|change|instead|but|nahi|nahin|mat|ruko|remove|swap|actually)\b/i;
+
+export function isAffirmative(msg: string): boolean {
+  const m = msg.trim();
+  if (m.length > 120) return false; // long messages are edits or questions, not a yes
+  return YES.test(m) && !NO.test(m);
+}
+
+// Did the user restate the amount? "yes, 2,340" or "₹2340 is fine".
+export function mentionsAmount(msg: string, rupees: number): boolean {
+  const nums = (msg.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((s) => Number(s.replace(/,/g, '')));
+  return nums.some((n) => Math.abs(n - rupees) <= 1 || Math.abs(n - Math.round(rupees)) <= 1);
+}
+
+export type GateResult = { ok: true; confirmation_id: string; acknowledge: string[] } | { ok: false; code: string; message: string };
+
+export function checkPlaceOrder(state: GateState, userMsg: string, requestedId?: string): GateResult {
+  const p = state.preview;
+  if (!p) return { ok: false, code: 'NO_PREVIEW', message: 'No preview has been shown in this conversation. Call preview_order and show it to the user first.' };
+  if (p.turn >= state.turn) return { ok: false, code: 'PREVIEW_NOT_SEEN', message: 'The user has not seen this preview yet. Show it and wait for their reply before placing the order.' };
+  if (requestedId && requestedId !== p.confirmation_id) return { ok: false, code: 'WRONG_CONFIRMATION', message: 'That is not the confirmation id from the latest preview. Use the latest preview.' };
+  if (!isAffirmative(userMsg)) return { ok: false, code: 'NO_EXPLICIT_YES', message: 'The user has not clearly said yes to the preview. Ask them to confirm.' };
+  if (p.needs_ack.length) {
+    // Above ₹2,000 (or over budget) we ask twice: a second yes in a later turn, or a yes that states the amount.
+    const yesAfterPreview = state.yesTurns.filter((t) => t > p.turn);
+    if (yesAfterPreview.length < 2 && !mentionsAmount(userMsg, p.total_rupees)) {
+      return { ok: false, code: 'RECONFIRM_AMOUNT', message: `This order is ₹${p.total_rupees.toLocaleString('en-IN')} (${p.needs_ack.join(', ')}). Ask the user to confirm this exact amount once more before placing it.` };
+    }
+  }
+  return { ok: true, confirmation_id: p.confirmation_id, acknowledge: p.needs_ack };
+}
