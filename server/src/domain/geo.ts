@@ -1,9 +1,8 @@
 // Delivery ETA = kitchen prep time + travel time over road distance.
 
-export const RIDER_KMPH = 18;       // city traffic average
-export const ROAD_FACTOR = 1.35;    // roads are longer than a straight line
-export const PICKUP_BUFFER_MIN = 4; // rider handover at the restaurant
-export const MAX_DELIVERY_KM = 12;
+export const RIDER_KMPH = 25;       // two-wheeler in city traffic
+export const ROAD_FACTOR = 1.3;     // roads are longer than a straight line
+export const MAX_DELIVERY_KM = 25;  // every restaurant in the user's own city
 
 export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const R = 6371;
@@ -19,7 +18,7 @@ export function roadKm(aLat: number, aLng: number, bLat: number, bLng: number): 
 }
 
 export function travelMin(km: number): number {
-  return Math.ceil((km / RIDER_KMPH) * 60) + PICKUP_BUFFER_MIN;
+  return Math.ceil((km / RIDER_KMPH) * 60);
 }
 
 export function eta(prepMin: number, km: number) {
@@ -56,8 +55,12 @@ export function istMinutesNow(now = new Date()): number {
   return ist.getUTCHours() * 60 + ist.getUTCMinutes();
 }
 
-export function isOpenNow(r: { is_open: boolean; opens_at: number; closes_at: number }, now = new Date()): boolean {
+// The dataset's `is_open` flag decides whether a restaurant takes orders. Its
+// printed hours are shown to the user but only enforced with ENFORCE_HOURS=true,
+// so an order at 1 am against an "open" kitchen behaves the same as one at noon.
+export function isOpenNow(r: { is_open: boolean; opens_at: number; closes_at: number }, now = new Date(), enforceHours = process.env.ENFORCE_HOURS === 'true'): boolean {
   if (!r.is_open) return false;
+  if (!enforceHours) return true;
   const m = istMinutesNow(now);
   if (r.opens_at === r.closes_at) return true;
   return r.opens_at < r.closes_at ? m >= r.opens_at && m < r.closes_at : m >= r.opens_at || m < r.closes_at;

@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS dishes (
   cuisine         text NOT NULL DEFAULT '',
   diet            text NOT NULL CHECK (diet IN ('veg','egg','nonveg')),
   jain            boolean NOT NULL DEFAULT false,
-  spice           smallint NOT NULL DEFAULT 1 CHECK (spice BETWEEN 0 AND 3),
+  spice           smallint NOT NULL DEFAULT 1 CHECK (spice BETWEEN 0 AND 5),
   allergens       text[] NOT NULL DEFAULT '{}',   -- declared + inferred, normalized
   price_paise     integer NOT NULL CHECK (price_paise >= 0),
   prep_min        smallint NOT NULL DEFAULT 15,
@@ -103,9 +103,6 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id         uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   restaurant_id   text NOT NULL REFERENCES restaurants(id),
   status          text NOT NULL CHECK (status IN ('PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED')),
-  subtotal_paise  integer NOT NULL,
-  delivery_paise  integer NOT NULL,
-  taxes_paise     integer NOT NULL,
   total_paise     integer NOT NULL,
   eta_min         integer NOT NULL,
   prep_min        integer NOT NULL,

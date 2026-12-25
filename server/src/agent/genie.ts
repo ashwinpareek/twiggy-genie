@@ -3,7 +3,7 @@
 import { streamText, tool, jsonSchema, stepCountIs, type ModelMessage, type ToolSet } from 'ai';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { pickModel, costUSD } from './llm.js';
+import { pickModel, modelSpecs, costUSD, type ModelChoice } from './llm.js';
 import { checkPlaceOrder, isAffirmative, type GateState } from './gate.js';
 import { timeOfDay, weatherFor, suggestionHint, memoryFor } from './context.js';
 import type { User } from '../services/users.js';
@@ -27,7 +27,7 @@ USER PROFILE (enforced by the server too)
 - Order history: ${ctx.memory ? JSON.stringify(ctx.memory) : 'no past orders yet'}.
 
 HOW TO WORK
-1. Turn the request into tool filters. "under ₹300" → max_price 300 (per dish) and max_total_rupees 300 at preview if they mean the whole order. "arrives in 30 minutes" → max_eta_min 30. "spicy" → spice "hot". "less spicy" → max_spice one level below the current dish. "veg" when the profile is non-veg → veg_only.
+1. Turn the request into tool filters. "under ₹300" → the whole order must total ₹300 or less: use max_price 300 when searching, keep quantity × price within it, and pass max_total_rupees 300 at preview. "arrives in 30 minutes" → max_eta_min 30. "spicy" → min_spice 3 (scale 0–5). "less spicy" → max_spice one below the current dish. "veg" when the profile is non-veg → veg_only.
 2. ACT when the request has enough to search. Prefer acting over asking. Pick the best match yourself (rating, ETA, price fit) and say why in one line.
 3. ASK exactly one short clarifying question, and do not call cart tools, only when: (a) a reference is ambiguous ("swap the paneer" with two paneer dishes in the cart), (b) the request conflicts with the profile (a veg user asks for chicken: say you can't, offer the closest veg option), or (c) there is no food signal at all ("order something" with no history). Never ask about anything already in the profile, and never ask twice in a row.
 4. Multi-turn edits: "make it two" → update_cart_item quantity 2 on the item just discussed. "swap X for Y" → add Y, then set X to 0. "add another" → +1. Always work from view_cart, never from memory.
@@ -59,7 +59,7 @@ export interface TurnInput {
 
 export async function runTurn(t: TurnInput) {
   const t0 = Date.now();
-  const choice = t.model ? { id: 'test', model: t.model, price: [0, 0] as [number, number] } : pickModel(t.modelSpec);
+  const choices: ModelChoice[] = t.model ? [{ id: 'test', model: t.model, price: [0, 0] }] : (t.modelSpec ? [t.modelSpec] : modelSpecs()).map(pickModel);
   const state: GateState = { ...t.state, turn: t.state.turn + 1, yesTurns: [...(t.state.yesTurns ?? [])] };
   if (isAffirmative(t.message)) state.yesTurns.push(state.turn);
   const mcp = t.mcp ?? (await connectMcp(t.token));
@@ -104,26 +104,40 @@ export async function runTurn(t: TurnInput) {
 
     const [w, memory] = await Promise.all([weatherFor(t.user.city), memoryFor(t.user)]);
     const tod = timeOfDay();
-    const result = streamText({
-      model: choice.model,
-      system: systemPrompt(t.user, { ...tod, hint: suggestionHint(tod.slot, w), memory }),
-      messages: [...t.history, { role: 'user', content: t.message }],
-      tools,
-      stopWhen: stepCountIs(10),
-      temperature: 0.3,
-      abortSignal: t.signal,
-    });
+    const attempt = async (choice: ModelChoice) => {
+      let started = false;
+      const result = streamText({
+        model: choice.model,
+        system: systemPrompt(t.user, { ...tod, hint: suggestionHint(tod.slot, w), memory }),
+        messages: [...t.history, { role: 'user', content: t.message }],
+        tools,
+        stopWhen: stepCountIs(10),
+        abortSignal: t.signal,
+      });
 
-    let inTok = 0, outTok = 0;
-    for await (const part of result.fullStream) {
-      if (part.type === 'text-delta') t.emit({ type: 'text', delta: part.text });
-      else if (part.type === 'error') throw part.error;
-      else if (part.type === 'finish') { inTok = part.totalUsage.inputTokens ?? 0; outTok = part.totalUsage.outputTokens ?? 0; }
+      let inTok = 0, outTok = 0;
+      for await (const part of result.fullStream) {
+        if (part.type === 'text-delta') { started = true; t.emit({ type: 'text', delta: part.text }); }
+        else if (part.type === 'tool-call') started = true;
+        else if (part.type === 'error') throw Object.assign(part.error as Error, { started });
+        else if (part.type === 'finish') { inTok = part.totalUsage.inputTokens ?? 0; outTok = part.totalUsage.outputTokens ?? 0; }
+      }
+      const response = await result.response;
+      const usage = { input_tokens: inTok, output_tokens: outTok, cost_usd: costUSD(choice.price, inTok, outTok), tool_calls: toolCalls, ms: Date.now() - t0, model: choice.id };
+      t.emit({ type: 'done', usage });
+      return { messages: [...t.history, { role: 'user', content: t.message } as ModelMessage, ...response.messages], state, usage };
+    };
+
+    // Try the next model only if this one failed before saying or doing anything,
+    // so a turn is never half-run by one model and repeated by another.
+    for (const [i, choice] of choices.entries()) {
+      try { return await attempt(choice); }
+      catch (e: any) {
+        if (e?.started || t.signal?.aborted || i === choices.length - 1) throw e;
+        console.warn(`genie: ${choice.id} failed (${e?.message}); trying ${choices[i + 1].id}`);
+      }
     }
-    const response = await result.response;
-    const usage = { input_tokens: inTok, output_tokens: outTok, cost_usd: costUSD(choice.price, inTok, outTok), tool_calls: toolCalls, ms: Date.now() - t0, model: choice.id };
-    t.emit({ type: 'done', usage });
-    return { messages: [...t.history, { role: 'user', content: t.message } as ModelMessage, ...response.messages], state, usage };
+    throw new Error('No model configured');
   } finally {
     if (own) await mcp.close().catch(() => {});
   }

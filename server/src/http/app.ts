@@ -1,6 +1,6 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import cookieParser from 'cookie-parser';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -37,8 +37,9 @@ export function createApp() {
   app.get('/api/public/evals', (_req, res) => {
     const f = join(process.env.EVAL_DIR ?? join(process.cwd(), '..', 'evals', 'results'), 'latest.json');
     if (!existsSync(f)) return res.status(404).json({ ok: false, error: { code: 'NOT_FOUND', message: 'No eval run yet.' } });
+    const { finished_at, summary } = JSON.parse(readFileSync(f, 'utf8'));
     res.setHeader('Cache-Control', 'public, max-age=60');
-    res.sendFile(f);
+    res.json({ finished_at, summary });
   });
 
   // ---------- test token (contract used by the graders) ----------
@@ -65,7 +66,7 @@ export function createApp() {
   app.post('/api/auth/demo', rateLimit('demo', 30, 60 * 60_000), wrap(async (req, res) => {
     // One-click guest account so judges can try Genie without signing up.
     const b = ProfilePatch.parse(req.body ?? {});
-    const user = await createUser({ diet: b.diet ?? 'veg', allergens: b.allergens ?? ['peanuts'], city: b.city ?? 'Bengaluru', budget: b.budget ?? 600, name: 'Guest', address: 'Indiranagar, Bengaluru' });
+    const user = await createUser({ diet: b.diet ?? 'veg', allergens: b.allergens ?? ['peanut'], city: b.city ?? 'Bengaluru', budget: b.budget ?? 600, name: 'Guest', address: 'Indiranagar, Bengaluru' });
     res.cookie('tw_session', await issueToken(user.id, 'demo', 7), COOKIE);
     return { user: publicProfile(user) };
   }));
@@ -162,6 +163,6 @@ function coerceSearch(qs: any): C.SearchInput {
   return {
     query: qs.query, dish_query: qs.dish_query, cuisine: qs.cuisine, veg_only: b(qs.veg_only),
     max_price: n(qs.max_price), min_price: n(qs.min_price), min_rating: n(qs.min_rating), max_eta_min: n(qs.max_eta_min),
-    spice: qs.spice, max_spice: n(qs.max_spice), include_closed: b(qs.include_closed), sort: qs.sort, limit: n(qs.limit),
+    min_spice: n(qs.min_spice), max_spice: n(qs.max_spice), include_closed: b(qs.include_closed), sort: qs.sort, limit: n(qs.limit),
   };
 }

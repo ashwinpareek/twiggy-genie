@@ -16,8 +16,9 @@ const NOTE: Record<string, string> = {
 // Real minutes each stage lasts before moving on.
 function stageMinutes(status: string, o: { prep_min: number; travel_min: number }) {
   switch (status) {
-    case 'PLACED': return 1.5;
-    case 'ACCEPTED': return 1;
+    // Kept long enough in real seconds that a person (or an agent) can still cancel.
+    case 'PLACED': return (30 / 60) * SPEED;
+    case 'ACCEPTED': return (20 / 60) * SPEED;
     case 'PREPARING': return Math.max(2, o.prep_min - 2.5);
     case 'OUT_FOR_DELIVERY': return o.travel_min;
     default: return Infinity;

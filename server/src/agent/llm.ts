@@ -1,4 +1,4 @@
-// Model selection. GENIE_MODEL is "provider:model-id"; the matching API key must be set.
+// Model selection. Each entry is "provider:model-id"; the matching API key must be set.
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createGroq } from '@ai-sdk/groq';
@@ -6,6 +6,8 @@ import type { LanguageModel } from 'ai';
 
 // USD per 1M tokens (input, output), for the eval cost column. Update if prices change.
 const PRICES: Record<string, [number, number]> = {
+  'gemini-3.5-flash-lite': [0.3, 2.5],
+  'gemini-3.8-flash': [0.75, 3.75], // introductory price until 31 Dec 2026, then [1.5, 7.5]
   'gemini-2.5-flash': [0.3, 2.5],
   'gemini-2.5-flash-lite': [0.1, 0.4],
   'gemini-2.0-flash': [0.1, 0.4],
@@ -17,7 +19,7 @@ const PRICES: Record<string, [number, number]> = {
 
 export interface ModelChoice { id: string; model: LanguageModel; price: [number, number] }
 
-export function pickModel(spec = process.env.GENIE_MODEL ?? 'google:gemini-2.5-flash'): ModelChoice {
+export function pickModel(spec: string): ModelChoice {
   const i = spec.indexOf(':');
   const provider = spec.slice(0, i);
   const id = spec.slice(i + 1);
@@ -32,6 +34,9 @@ export function pickModel(spec = process.env.GENIE_MODEL ?? 'google:gemini-2.5-f
   }
   return { id: spec, model, price: PRICES[id] ?? PRICES[id.split('/').pop()!] ?? [0.5, 1.5] };
 }
+
+// GENIE_MODEL may list fallbacks: "google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b".
+export const modelSpecs = (list = process.env.GENIE_MODEL ?? 'google:gemini-3.5-flash-lite') => list.split(',').map((s) => s.trim()).filter(Boolean);
 
 export function costUSD(price: [number, number], inTok = 0, outTok = 0) {
   return (inTok * price[0] + outTok * price[1]) / 1e6;

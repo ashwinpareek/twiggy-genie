@@ -57,8 +57,8 @@ export function buildMcpServer(user: User, onCall?: ToolHook) {
       min_price: z.number().nonnegative().optional(),
       min_rating: z.number().min(0).max(5).optional(),
       max_eta_min: z.number().int().positive().optional().describe('Must arrive within this many minutes'),
-      spice: z.enum(['mild', 'medium', 'hot', 'extra hot']).optional().describe('Minimum spice level'),
-      max_spice: z.number().int().min(0).max(3).optional().describe('0 mild … 3 extra hot; use for "less spicy"'),
+      min_spice: z.number().int().min(0).max(5).optional().describe('0 not spicy, 1 mild, 2 medium, 3 spicy, 4 hot, 5 extra hot. "spicy" = 3'),
+      max_spice: z.number().int().min(0).max(5).optional().describe('Same 0–5 scale; use for "mild" or "less spicy"'),
       include_closed: z.boolean().optional(),
       sort: z.enum(['relevance', 'eta', 'rating', 'price']).optional(),
       limit: z.number().int().min(1).max(15).optional(),
@@ -105,7 +105,7 @@ export function buildMcpServer(user: User, onCall?: ToolHook) {
 
   tool('view_cart', {
     title: 'View cart',
-    description: 'Current cart with line items, fees, taxes, total, ETA and warnings (budget, closed restaurant).',
+    description: 'Current cart with line items, total (menu prices are all-inclusive), ETA and warnings (budget, closed restaurant).',
     input: {},
     output: Cart,
     annotations: readOnly,

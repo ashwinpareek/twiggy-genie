@@ -29,7 +29,7 @@ const model = new MockLanguageModelV4({
       if (!out) return stream([call('place_order', { confirmation_id: 'whatever-the-model-remembers' }), fin('tool-calls')]);
       return stream([...text(`Placed ${out.order_id ?? out.error?.code}.`), fin('stop')]);
     }
-    if (!out) return stream([call('search_restaurants', { spice: 'hot', max_price: 300 }), fin('tool-calls')]);
+    if (!out) return stream([call('search_restaurants', { min_spice: 3, max_price: 300 }), fin('tool-calls')]);
     if (out.restaurants) return stream([call('add_to_cart', { dish_id: out.restaurants[0].matching_dishes[0].id }), fin('tool-calls')]);
     if (out.items && !out.confirmation_id) return stream([call('preview_order', {}), fin('tool-calls')]);
     if (out.confirmation_id) return stream([call('place_order', { confirmation_id: out.confirmation_id }), fin('tool-calls')]);
@@ -37,7 +37,7 @@ const model = new MockLanguageModelV4({
   },
 });
 
-const { token } = await (await fetch(`${BASE}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diet: 'veg', allergens: ['peanuts'], city: 'Bengaluru', budget: 500 }) })).json() as any;
+const { token } = await (await fetch(`${BASE}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 }) })).json() as any;
 const user = (await userFromToken(token))!;
 const uis: any[] = [];
 let cur: any;

@@ -86,8 +86,8 @@ export function chatRouter() {
 
 function friendly(e: any) {
   const m = String(e?.message ?? e);
-  if (/api key|401|403|permission/i.test(m)) return 'Genie’s model key is missing or invalid on the server.';
-  if (/quota|429|rate/i.test(m)) return 'Genie is getting a lot of requests right now. Try again in a few seconds.';
+  if ([401, 403].includes(e?.statusCode) || /api key/i.test(m)) return 'Genie’s language model is not available right now. The menu, cart and MCP server still work.';
+  if (e?.statusCode === 429 || /quota|rate limit/i.test(m)) return 'Genie is getting a lot of requests right now. Try again in a few seconds.';
   if (/abort/i.test(m)) return 'Stopped.';
   return 'Genie hit an error. Please try again.';
 }

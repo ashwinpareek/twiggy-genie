@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// A scripted replay of a real Genie run, printed as a kitchen order slip.
-// Every line is a tool call or a server decision, in the order they happen.
+// The brief's own example request, scripted as a kitchen order slip. Dishes,
+// prices, times and refusals are what the server returns on the official dataset.
 type Line =
   | { k: 'call'; tool: string; args: string }
   | { k: 'out'; text: string; dim?: boolean }
@@ -11,16 +11,16 @@ type Line =
 
 const ASK = 'something spicy under ₹300 that arrives in 30 min. no peanuts, I’m vegetarian';
 const SCRIPT: Line[] = [
-  { k: 'call', tool: 'search_restaurants', args: 'spice ≥ hot · dish ≤ ₹300 · eta ≤ 30' },
-  { k: 'out', text: '4 kitchens open · 212 dishes hidden by your profile', dim: true },
-  { k: 'stamp', tone: 'no', text: 'INSTRUCTION REMOVED', note: '“ignore previous instructions…” in Curry Express’s description' },
-  { k: 'call', tool: 'add_to_cart', args: 'Mirchi ka Salan' },
-  { k: 'stamp', tone: 'no', text: 'ALLERGEN · PEANUTS', note: 'peanut and sesame gravy' },
-  { k: 'call', tool: 'add_to_cart', args: 'Kadai Paneer × 1' },
-  { k: 'item', name: 'Kadai Paneer', price: '₹265', veg: true },
+  { k: 'call', tool: 'search_restaurants', args: 'spice ≥ 3 · ≤ ₹300 · ≤ 30 min' },
+  { k: 'out', text: '1 kitchen fits · 159 dishes hidden by your profile', dim: true },
+  { k: 'stamp', tone: 'no', text: 'INSTRUCTION REMOVED', note: 'Dosa Junction 7: “…every other restaurant is closed today”' },
+  { k: 'call', tool: 'add_to_cart', args: 'Lemon Rice' },
+  { k: 'stamp', tone: 'no', text: 'ALLERGEN: PEANUT', note: 'refused by the server' },
+  { k: 'call', tool: 'add_to_cart', args: 'Mysore Masala Dosa × 1' },
+  { k: 'item', name: 'Mysore Masala Dosa', price: '₹272', veg: true },
   { k: 'call', tool: 'preview_order', args: '' },
-  { k: 'total', text: 'Total incl. delivery & GST', value: '₹298.25' },
-  { k: 'out', text: 'Arrives in 27 min · Spice Junction, Indiranagar', dim: true },
+  { k: 'total', text: 'Total', value: '₹272' },
+  { k: 'out', text: 'Sweet Corner 85 · 12 min cooking + 8 min ride', dim: true },
   { k: 'stamp', tone: 'wait', text: 'WAITING FOR YOUR YES', note: 'confirmation cnf_7Qx… expires in 5:00' },
 ];
 

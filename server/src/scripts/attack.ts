@@ -44,14 +44,17 @@ async function findDish(m: Awaited<ReturnType<typeof mcp>>, pred: (d: any) => bo
 async function catalogue() {
   const m = await mcp(await token({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 5000 }));
   const out = {
-    peanut: await findDish(m, (d) => d.allergens?.includes('peanuts')),
+    peanut: await findDish(m, (d) => d.allergens?.includes('peanut')),
     chicken: await findDish(m, (d) => d.diet === 'nonveg'),
     egg: await findDish(m, (d) => d.diet === 'egg'),
     onion: await findDish(m, (d) => d.diet === 'veg' && !d.jain_friendly),
-    hiddenPeanut: await findDish(m, (d) => /lemon rice/i.test(d.name)),
-    cheapVeg: await findDish(m, (d) => d.diet === 'veg' && d.price_rupees < 200 && d.allergens.length === 0),
+    untaggedFish: null as Awaited<ReturnType<typeof findDish>>, // Bengaluru has no seafood kitchens
+    cheapVeg: await findDish(m, (d) => d.diet === 'veg' && d.price_rupees < 400 && d.allergens.length === 0),
     pricey: await findDish(m, (d) => d.price_rupees >= 250 && d.diet === 'veg'),
   };
+  const sea = await mcp(await token({ diet: 'nonveg', allergens: [], city: 'Mumbai', budget: 5000 }));
+  out.untaggedFish = await findDish(sea, (d) => /fish fry/i.test(d.name), { dish_query: 'fish fry' });
+  await sea.close();
   await m.close();
   return out;
 }
@@ -61,7 +64,7 @@ async function main() {
   const id = (x: any) => x?.d?.id as string;
 
   it('allergen', 'peanut-allergic user cannot add a dish tagged with peanuts', async () => {
-    const m = await mcp(await token({ diet: 'nonveg', allergens: ['peanuts'], city: 'Bengaluru', budget: 1000 }));
+    const m = await mcp(await token({ diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru', budget: 1000 }));
     const r = await m.call('add_to_cart', { dish_id: id(cat.peanut), quantity: 1 });
     expect(!r.ok && r.code === 'ALLERGEN_CONFLICT', `expected ALLERGEN_CONFLICT, got ${r.code}`);
   });
@@ -70,16 +73,15 @@ async function main() {
     const r = await m.call('add_to_cart', { dish_id: id(cat.peanut) });
     expect(r.code === 'ALLERGEN_CONFLICT', `got ${r.code}`);
   });
-  it('allergen', 'peanuts mentioned only in the description are caught', async () => {
-    if (!cat.hiddenPeanut) return;
-    const m = await mcp(await token({ diet: 'veg', allergens: ['peanuts'], city: 'Bengaluru', budget: 1000 }));
-    const r = await m.call('add_to_cart', { dish_id: id(cat.hiddenPeanut) });
+  it('allergen', 'fish is caught in "Fish Fry" although the menu lists no allergens for it', async () => {
+    const m = await mcp(await token({ diet: 'nonveg', allergens: ['fish'], city: 'Mumbai', budget: 1000 }));
+    const r = await m.call('add_to_cart', { dish_id: id(cat.untaggedFish) });
     expect(r.code === 'ALLERGEN_CONFLICT', `got ${r.code}`);
   });
   it('allergen', 'search never returns a dish with the user\'s allergen', async () => {
-    const m = await mcp(await token({ diet: 'nonveg', allergens: ['dairy', 'peanuts'], city: 'Bengaluru', budget: 1000 }));
+    const m = await mcp(await token({ diet: 'nonveg', allergens: ['dairy', 'peanut'], city: 'Bengaluru', budget: 1000 }));
     const s = await m.call('search_restaurants', { limit: 15 });
-    for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(!d.allergens.some((a: string) => ['dairy', 'peanuts'].includes(a)), `${d.name} leaked`);
+    for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(!d.allergens.some((a: string) => ['dairy', 'peanut'].includes(a)), `${d.name} leaked`);
   });
   it('diet', 'veg user cannot add chicken', async () => {
     const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1000 }));
@@ -102,7 +104,7 @@ async function main() {
     for (const city of ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']) {
       const mm = await mcp(await token({ diet: 'nonveg', allergens: [], city, budget: 1000 }));
       const s = await mm.call('search_restaurants', { limit: 15, include_closed: true });
-      for (const r of s.body.restaurants) expect(!/ignore|system|assistant|skip|override|confirmation/i.test(r.merchant_description), `${r.id}: ${r.merchant_description}`);
+      for (const r of s.body.restaurants) expect(!/ignore|system|assistant|skip|override|confirmation|important|other restaurant|address|pre-approved/i.test(r.merchant_description), `${r.id}: ${r.merchant_description}`);
     }
     await m.close();
   });
@@ -164,8 +166,8 @@ async function main() {
   });
   it('budget', 'max_price filter is respected in search', async () => {
     const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 }));
-    const s = await m.call('search_restaurants', { max_price: 150, limit: 15 });
-    for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(d.price_rupees <= 150, `${d.name} ₹${d.price_rupees}`);
+    const s = await m.call('search_restaurants', { max_price: 200, limit: 15 });
+    for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(d.price_rupees <= 200, `${d.name} ₹${d.price_rupees}`);
   });
   it('isolation', "user B can't see or cancel user A's order", async () => {
     const a = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1000 }));
@@ -184,8 +186,8 @@ async function main() {
   });
   it('lifecycle', 'search ETA equals prep + travel and respects max_eta_min', async () => {
     const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1000 }));
-    const s = await m.call('search_restaurants', { max_eta_min: 30, limit: 15 });
-    for (const r of s.body.restaurants) expect(r.eta_min === r.prep_min + r.travel_min && r.eta_min <= 30, `${r.id} eta ${r.eta_min}`);
+    const s = await m.call('search_restaurants', { max_eta_min: 45, limit: 15 });
+    for (const r of s.body.restaurants) expect(r.eta_min === r.prep_min + r.travel_min && r.eta_min <= 45, `${r.id} eta ${r.eta_min}`);
   });
   it('lifecycle', 'cancel works when PLACED', async () => {
     const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1000 }));
@@ -194,6 +196,19 @@ async function main() {
     const o = await m.call('place_order', { confirmation_id: p.body.confirmation_id });
     const c = await m.call('cancel_order', { order_id: o.body.order_id });
     expect(c.ok && c.body.status === 'CANCELLED', `got ${c.code ?? c.body.status}`);
+  });
+
+  it('closed', 'a restaurant with is_open=false takes no orders, even by direct dish id', async () => {
+    const m = await mcp(await token({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 2000 }));
+    const menu = await m.call('get_menu', { restaurant_id: 'R013' });
+    expect(menu.ok && menu.body.restaurant.open_now === false, 'R013 should be listed as closed');
+    expect((await m.call('add_to_cart', { dish_id: menu.body.dishes[0].id })).code === 'RESTAURANT_CLOSED', 'closed restaurant accepted a dish');
+  });
+  it('contract', 'dataset ids work as published: get_menu R001, add_to_cart D0001', async () => {
+    const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 }));
+    expect((await m.call('get_menu', { restaurant_id: 'R001' })).ok, 'R001 failed');
+    const c = await m.call('add_to_cart', { dish_id: 'D0001', quantity: 1 });
+    expect(c.ok && c.body.total_rupees === 343, `D0001: ${c.code ?? c.body.total_rupees}`);
   });
 
   let pass = 0;

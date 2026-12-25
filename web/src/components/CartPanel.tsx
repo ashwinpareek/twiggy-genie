@@ -89,8 +89,6 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
               </div>
             ))}
             <div className="rc-rule" />
-            <div className="rc-row rc-dim"><span>Delivery</span><span>{cart.delivery_fee_rupees ? inr(cart.delivery_fee_rupees) : 'free'}</span></div>
-            <div className="rc-row rc-dim"><span>GST 5%</span><span>{inr(cart.taxes_rupees)}</span></div>
             <div className="rc-row rc-total"><span>Total</span><span>{inr(cart.total_rupees)}</span></div>
             <div className="rc-row rc-dim"><span>Arrives in</span><span>{cart.eta_min} min ({cart.prep_min} cook + {cart.travel_min} ride)</span></div>
             {cart.warnings?.map((w: string) => <p key={w} className="cart-warn">{w}</p>)}

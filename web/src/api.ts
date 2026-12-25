@@ -25,6 +25,6 @@ export const DIETS = [
   { id: 'eggetarian', label: 'Eggetarian' },
   { id: 'nonveg', label: 'Non-veg' },
 ] as const;
-export const ALLERGENS = ['peanuts', 'tree_nuts', 'dairy', 'gluten', 'egg', 'soy', 'sesame', 'fish', 'shellfish', 'mustard'];
-export const allergenLabel = (a: string) => a.replace('_', ' ');
+export const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'egg', 'soy', 'sesame', 'fish', 'shellfish', 'mustard'];
+export const allergenLabel = (a: string) => (a === 'peanut' ? 'peanuts' : a === 'tree_nut' ? 'tree nuts' : a);
 export const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];

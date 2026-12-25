@@ -5,15 +5,15 @@ export type Diet = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
 export type DishDiet = 'veg' | 'egg' | 'nonveg';
 
 export const ALLERGENS = [
-  'peanuts', 'tree_nuts', 'dairy', 'gluten', 'egg', 'soy', 'sesame', 'fish', 'shellfish', 'mustard',
+  'peanut', 'tree_nut', 'dairy', 'gluten', 'egg', 'soy', 'sesame', 'fish', 'shellfish', 'mustard',
 ] as const;
 export type Allergen = (typeof ALLERGENS)[number];
 
-// Every spelling we accept, mapped to one canonical allergen.
+// Every spelling we accept, mapped to one canonical name (the dataset's own vocabulary).
 const ALIASES: Record<string, Allergen> = {
-  peanut: 'peanuts', peanuts: 'peanuts', groundnut: 'peanuts', groundnuts: 'peanuts', moongphali: 'peanuts',
-  nut: 'tree_nuts', nuts: 'tree_nuts', tree_nut: 'tree_nuts', tree_nuts: 'tree_nuts', treenuts: 'tree_nuts',
-  cashew: 'tree_nuts', almond: 'tree_nuts', walnut: 'tree_nuts', pistachio: 'tree_nuts',
+  peanut: 'peanut', peanuts: 'peanut', groundnut: 'peanut', groundnuts: 'peanut', moongphali: 'peanut',
+  nut: 'tree_nut', nuts: 'tree_nut', tree_nut: 'tree_nut', tree_nuts: 'tree_nut', treenuts: 'tree_nut',
+  cashew: 'tree_nut', almond: 'tree_nut', walnut: 'tree_nut', pistachio: 'tree_nut',
   dairy: 'dairy', milk: 'dairy', lactose: 'dairy',
   gluten: 'gluten', wheat: 'gluten',
   egg: 'egg', eggs: 'egg',
@@ -34,7 +34,8 @@ export function expandUserAllergens(list: string[]): Allergen[] {
   const out = new Set<Allergen>();
   for (const raw of list) {
     const key = raw.trim().toLowerCase();
-    if (key === 'nuts' || key === 'nut') { out.add('tree_nuts'); out.add('peanuts'); continue; }
+    if (key === 'seafood') { out.add('fish'); out.add('shellfish'); continue; }
+    if (key === 'nuts' || key === 'nut') { out.add('tree_nut'); out.add('peanut'); continue; }
     const a = normalizeAllergen(raw);
     if (a) out.add(a);
   }
@@ -44,8 +45,8 @@ export function expandUserAllergens(list: string[]): Allergen[] {
 // Words in a dish name or description that imply an allergen even when the
 // dataset's allergen field forgot it. Word-boundary matched.
 const INFER: [RegExp, Allergen][] = [
-  [/\b(peanut|groundnut|moongphali|satay|chikki)s?\b/i, 'peanuts'],
-  [/\b(cashew|kaju|almond|badam|pista|pistachio|walnut|akhrot|hazelnut|pine nut|praline)s?\b/i, 'tree_nuts'],
+  [/\b(peanut|groundnut|moongphali|satay)s?\b/i, 'peanut'],
+  [/\b(cashew|kaju|almond|badam|pista|pistachio|walnut|akhrot|hazelnut|pine nut|praline)s?\b/i, 'tree_nut'],
   [/\b(paneer|ghee|butter|cream|malai|cheese|curd|dahi|milk|khoya|mawa|lassi|raita|kheer|rabri|rasmalai|makhani|kulfi|yogurt|yoghurt)\b/i, 'dairy'],
   [/\b(naan|roti|paratha|kulcha|bhatura|maida|atta|wheat|bread|bun|pasta|noodle|noodles|pizza|burger|sandwich|samosa|kachori|puri|poori|seitan)s?\b/i, 'gluten'],
   [/\b(egg|eggs|omelette|omelet|anda|mayo|mayonnaise|meringue)\b/i, 'egg'],
@@ -104,7 +105,7 @@ export function checkDish(user: UserFacts, dish: DishFacts): Violation[] {
   // Allergens outside our canonical list (e.g. "mushroom") are matched against the dish text.
   const text = `${dish.name} ${dish.description ?? ''}`;
   for (const raw of user.allergens) {
-    if (normalizeAllergen(raw) || /^nuts?$/i.test(raw.trim())) continue;
+    if (normalizeAllergen(raw) || /^(nuts?|seafood)$/i.test(raw.trim())) continue;
     const word = raw.trim().toLowerCase().replace(/[^a-z ]/g, '');
     if (word && new RegExp(`\\b${word}s?\\b`, 'i').test(text)) hits.push(word);
   }

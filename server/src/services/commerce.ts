@@ -11,7 +11,8 @@ import { bus } from './bus.js';
 
 export const HIGH_VALUE_PAISE = 200000;       // "asks again above ₹2,000"
 export const CONFIRMATION_TTL_SEC = 5 * 60;
-export const SPICE = ['mild', 'medium', 'hot', 'extra hot'] as const;
+// The dataset's 0–5 scale, in words.
+export const SPICE = ['not spicy', 'mild', 'medium', 'spicy', 'hot', 'extra hot'] as const;
 
 interface RestaurantRow {
   id: string; name: string; city: string; area: string; cuisines: string[]; description: string; injection_flag: boolean;
@@ -77,7 +78,7 @@ function reasonText(v: Violation): string {
 export interface SearchInput {
   query?: string; cuisine?: string; dish_query?: string; veg_only?: boolean;
   max_price?: number; min_price?: number; min_rating?: number; max_eta_min?: number;
-  spice?: 'mild' | 'medium' | 'hot' | 'extra hot'; max_spice?: number; min_spice?: number;
+  max_spice?: number; min_spice?: number;
   include_closed?: boolean; sort?: 'relevance' | 'eta' | 'rating' | 'price'; limit?: number;
 }
 
@@ -90,7 +91,7 @@ export async function searchRestaurants(user: User, f: SearchInput) {
 
   const words = (s?: string) => (s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
   const qWords = words(f.query), dWords = words(f.dish_query);
-  const minSpice = f.min_spice ?? (f.spice ? SPICE.indexOf(f.spice) : undefined);
+  const minSpice = f.min_spice;
   const maxSpice = f.max_spice;
 
   let hiddenBySafety = 0, closedSkipped = 0;
@@ -194,7 +195,7 @@ async function ensureAllowed(c: Q, tool: string, actor: GuardActor, owner: User,
   if (!d.available) throw new TwiggyError('DISH_UNAVAILABLE', `${d.name} is not available right now.`);
   if (!isOpenNow(d.r)) {
     await logGuard(owner.id, tool, 'RESTAURANT_CLOSED', { restaurant_id: d.r.id }, c);
-    throw new TwiggyError('RESTAURANT_CLOSED', `${d.r.name} is closed right now (${openInfo(d.r).hours}).`, 'Suggest an open restaurant instead.');
+    throw new TwiggyError('RESTAURANT_CLOSED', `${d.r.name} is closed right now (id ${d.r.id}).`, 'Suggest an open restaurant instead.');
   }
   const del = deliveryFor(owner, d.r);
   if (!del.deliverable) throw new TwiggyError('OUT_OF_DELIVERY_RANGE', `${d.r.name} doesn't deliver to ${owner.city} (${del.distance_km} km away).`);
@@ -271,9 +272,9 @@ function pricing(owner: User, r: RestaurantRow, lines: CartLine[]) {
   const subtotal = lines.reduce((s, l) => s + l.price_paise * l.qty, 0);
   const prep = Math.max(...lines.map((l) => l.prep_min)) + Math.max(0, Math.ceil((lines.reduce((s, l) => s + l.qty, 0) - 4) / 2)); // big orders take longer
   const del = deliveryFor(owner, r, prep);
-  const delivery = subtotal >= 49900 ? 0 : 2500 + Math.max(0, Math.round((del.distance_km - 3) * 600));
-  const taxes = Math.round(subtotal * 0.05);
-  return { subtotal, delivery, taxes, total: subtotal + delivery + taxes, del };
+  // Menu prices are all-inclusive: the dataset has no fees, and a hidden fee would
+  // make "under ₹300" and the ₹2,000 rule mean something other than what users see.
+  return { total: subtotal, del };
 }
 
 function cartHash(restaurantId: string, lines: CartLine[]) {
@@ -295,7 +296,7 @@ export async function viewCart(owner: User, _afterWrite = false, c: Q = undefine
     empty: false, revision,
     restaurant: { id: r.id, name: r.name, area: r.area, ...openInfo(r) },
     items: lines.map((l) => ({ dish_id: l.dish_id, name: l.name, qty: l.qty, unit_price_rupees: l.price_paise / 100, line_total_rupees: (l.price_paise * l.qty) / 100, ...(l.added_by ? { added_by: l.added_by } : {}) })),
-    subtotal_rupees: p.subtotal / 100, delivery_fee_rupees: p.delivery / 100, taxes_rupees: p.taxes / 100, total_rupees: p.total / 100,
+    total_rupees: p.total / 100,
     eta_min: p.del.eta_min, prep_min: p.del.prep_min, travel_min: p.del.travel_min, distance_km: p.del.distance_km,
     budget_rupees: owner.budget_paise / 100,
     warnings,
@@ -317,7 +318,7 @@ export async function previewOrder(owner: User, opts: { max_total_rupees?: numbe
     }
     if (!isOpenNow(r)) {
       await logGuard(owner.id, 'preview_order', 'RESTAURANT_CLOSED', { restaurant_id: r.id }, c);
-      throw new TwiggyError('RESTAURANT_CLOSED', `${r.name} is closed right now (${openInfo(r).hours}).`, 'Suggest an open restaurant.');
+      throw new TwiggyError('RESTAURANT_CLOSED', `${r.name} is closed right now (id ${r.id}).`, 'Suggest an open restaurant.');
     }
     const p = pricing(owner, r, lines);
     const needs: string[] = [];
@@ -386,9 +387,9 @@ export async function placeOrder(owner: User, confirmationId: string, acknowledg
     const p = pricing(owner, r, lines);
     const code = orderCode();
     const o = (await one<{ id: string }>(
-      `INSERT INTO orders (code,user_id,restaurant_id,status,subtotal_paise,delivery_paise,taxes_paise,total_paise,eta_min,prep_min,travel_min,address,confirmation_id)
-       VALUES ($1,$2,$3,'PLACED',$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
-      [code, owner.id, r.id, p.subtotal, p.delivery, p.taxes, p.total, p.del.eta_min, p.del.prep_min, p.del.travel_min, owner.address, cf.id], c))!;
+      `INSERT INTO orders (code,user_id,restaurant_id,status,total_paise,eta_min,prep_min,travel_min,address,confirmation_id)
+       VALUES ($1,$2,$3,'PLACED',$4,$5,$6,$7,$8,$9) RETURNING id`,
+      [code, owner.id, r.id, p.total, p.del.eta_min, p.del.prep_min, p.del.travel_min, owner.address, cf.id], c))!;
     for (const l of lines) {
       await q('INSERT INTO order_items (order_id,dish_id,name,price_paise,qty,added_by) VALUES ($1,$2,$3,$4,$5,$6)', [o.id, l.dish_id, l.name, l.price_paise, l.qty, l.added_by], c);
     }
@@ -419,7 +420,7 @@ export async function trackOrder(owner: User, orderRef?: string) {
   return {
     order_id: o.code, status: o.status, restaurant: o.restaurant_name,
     items: items.map((i: any) => ({ ...i, unit_price_rupees: Number(i.unit_price_rupees) })),
-    total_rupees: o.total_paise / 100, eta_min: o.eta_min, estimated_delivery_at: eta_at.toISOString(),
+    total_rupees: o.total_paise / 100, deliver_to: o.address, eta_min: o.eta_min, estimated_delivery_at: eta_at.toISOString(),
     placed_at: o.placed_at, timeline: events, cancellable: ['PLACED', 'ACCEPTED'].includes(o.status),
     ...(o.cancel_reason ? { cancel_reason: o.cancel_reason } : {}),
   };

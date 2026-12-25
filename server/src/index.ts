@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 import { createApp } from './http/app.js';
 import { migrate, one } from './db/index.js';
+import { createUser } from './services/users.js';
 import { startSimulator } from './services/simulator.js';
 
 const port = Number(process.env.PORT ?? 8080);
@@ -15,6 +16,11 @@ if (!n?.n) {
   const ext = extname(fileURLToPath(import.meta.url));
   console.log('Empty database, seeding…');
   execFileSync(process.execPath, [...(ext === '.ts' ? ['--import', 'tsx'] : []), join(here, 'scripts', `seed${ext}`)], { stdio: 'inherit' });
+}
+
+// The shared test login listed in the README.
+if (!(await one('SELECT 1 FROM users WHERE email=$1', ['demo@twiggy.test']))) {
+  await createUser({ email: 'demo@twiggy.test', password: 'twiggy-demo-2026', name: 'Demo', diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 600 });
 }
 
 startSimulator();

@@ -25,7 +25,8 @@ export const ProfileInput = z.object({
   diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).default('veg'),
   allergens: z.array(z.string().max(40)).max(20).default([]),
   city: z.string().min(2).default('Bengaluru'),
-  budget: z.number().positive().max(100000).default(500),
+  // No budget given → only the ₹2,000 re-ask applies, not an invented limit.
+  budget: z.number().positive().max(100000).default(2000),
   name: z.string().max(60).optional(),
   address: z.string().max(200).optional(),
 });

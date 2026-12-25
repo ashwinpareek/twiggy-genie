@@ -1,5 +1,5 @@
 // Loads restaurants and dishes into Postgres.
-// Reads data/restaurants.(json|csv) and data/dishes.(json|csv); falls back to data/dev/.
+// Reads data/restaurants.(json|csv) and data/dishes.(json|csv).
 // The loader is tolerant of field names because merchant data is messy.
 // Every dish passes through the same rules the guards use: allergens are
 // normalized and inferred from text, diet and Jain flags are re-derived, and
@@ -37,7 +37,7 @@ function parseCSV(text: string): Record<string, string>[] {
 }
 
 function load(name: string): any[] | null {
-  for (const dir of [DATA, join(DATA, 'dev')]) {
+  for (const dir of [DATA]) {
     const j = join(dir, `${name}.json`), c = join(dir, `${name}.csv`);
     if (existsSync(j)) {
       const v = JSON.parse(readFileSync(j, 'utf8'));
@@ -73,7 +73,7 @@ function hours(o: any): [number, number] {
   const open = get(o, 'opens_at', 'open_time', 'opening_time');
   const close = get(o, 'closes_at', 'close_time', 'closing_time');
   if (open && close) return [hhmm(String(open)), hhmm(String(close)) || 1440];
-  const span = get(o, 'opening_hours', 'hours', 'timings');
+  const span = get(o, 'open_hours', 'opening_hours', 'hours', 'timings');
   if (typeof span === 'string' && span.includes('-')) {
     const [a, b] = span.split('-');
     return [hhmm(a), hhmm(b) || 1440];
@@ -91,14 +91,7 @@ function dishDiet(o: any): DishDiet {
   return 'nonveg'; // unknown counts as non-veg, so veg users never see it
 }
 function spice(o: any): number {
-  const v = get(o, 'spice', 'spice_level', 'spiciness');
-  if (v === undefined) return 1;
-  if (!isNaN(Number(v))) { const n = Number(v); return Math.max(0, Math.min(3, n > 3 ? Math.round((n / 5) * 3) : Math.round(n))); }
-  const s = String(v).toLowerCase();
-  if (/extra|very|fiery/.test(s)) return 3;
-  if (/hot|high|spicy/.test(s)) return 2;
-  if (/med/.test(s)) return 1;
-  return 0;
+  return Math.max(0, Math.min(5, Math.round(num(get(o, 'spice_level', 'spice'), 1))));
 }
 const paise = (v: any) => {
   const n = num(v);
@@ -133,6 +126,7 @@ async function main() {
           num(get(r, 'rating')), closed !== undefined ? !bool(closed) : bool(isOpen, true), o, cl],
       );
     }
+    const cuisineOf = new Map(rRaw.map((r: any) => [String(get(r, 'id')), list(get(r, 'cuisine', 'cuisines'))[0] ?? '']));
     for (const d of dRaw) {
       const name = String(get(d, 'name', 'dish_name', 'title'));
       const raw = String(get(d, 'description') ?? '');
@@ -150,9 +144,9 @@ async function main() {
         `INSERT INTO dishes (id,restaurant_id,name,description,raw_description,injection_flag,category,cuisine,diet,jain,spice,allergens,price_paise,prep_min,rating,available)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [String(get(d, 'id', 'dish_id')), String(get(d, 'restaurant_id', 'restaurantId', 'restaurant')), name, s.text, raw, s.flagged,
-          String(get(d, 'category', 'course') ?? 'Mains'), String(get(d, 'cuisine') ?? ''), diet, jainSafe(declaredJain, diet, text), spice(d),
+          String(get(d, 'category') ?? cuisineOf.get(String(get(d, 'restaurant_id'))) ?? ''), String(get(d, 'cuisine') ?? cuisineOf.get(String(get(d, 'restaurant_id'))) ?? ''), diet, jainSafe(declaredJain, diet, text), spice(d),
           [...new Set([...declaredAl, ...extra])], paise(get(d, 'price', 'price_inr', 'cost')),
-          Math.round(num(get(d, 'prep_time_min', 'prep_time', 'prep_minutes', 'prep_min'), 15)), num(get(d, 'rating')), bool(get(d, 'available', 'in_stock'), true)],
+          Math.round(num(get(d, 'prep_minutes', 'prep_time_min', 'prep_time', 'prep_min'), 15)), num(get(d, 'rating')), bool(get(d, 'available', 'in_stock'), true)],
       );
     }
     await c.query(`UPDATE restaurants r SET avg_prep_min = COALESCE((SELECT ROUND(AVG(prep_min)) FROM dishes WHERE restaurant_id = r.id), 20)`);

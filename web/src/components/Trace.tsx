@@ -14,7 +14,7 @@ function summarize(t: ToolRun): string {
   if (t.ok === false) return o?.error?.message ?? 'Refused';
   switch (t.name) {
     case 'search_restaurants': {
-      const f = [i.dish_query, i.query, i.cuisine, i.spice && `${i.spice}+`, i.max_price && `≤ ₹${i.max_price}`, i.max_eta_min && `≤ ${i.max_eta_min} min`, i.veg_only && 'veg only'].filter(Boolean).join(' · ');
+      const f = [i.dish_query, i.query, i.cuisine, i.min_spice !== undefined && `spice ≥ ${i.min_spice}`, i.max_spice !== undefined && `spice ≤ ${i.max_spice}`, i.max_price && `≤ ₹${i.max_price}`, i.max_eta_min && `≤ ${i.max_eta_min} min`, i.veg_only && 'veg only'].filter(Boolean).join(' · ');
       return `${f || 'all'} → ${o.count ?? 0} found`;
     }
     case 'get_menu': return `${o.restaurant?.name ?? i.restaurant_id} · ${o.dishes?.length ?? 0} dishes fit you`;
