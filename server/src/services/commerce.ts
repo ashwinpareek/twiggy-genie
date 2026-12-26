@@ -1,5 +1,6 @@
 // Commerce rules. Both the REST API and the MCP tools call these functions,
 // so there is exactly one place where an order can be allowed or refused.
+import { fitsMeal, mealFrom, mealRank, type Meal } from '../domain/meals.js';
 import { createHash, randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { one, q, tx, type Q } from '../db/index.js';
@@ -79,13 +80,15 @@ export interface SearchInput {
   query?: string; cuisine?: string; dish_query?: string; veg_only?: boolean;
   max_price?: number; min_price?: number; min_rating?: number; max_eta_min?: number;
   max_spice?: number; min_spice?: number; exclude_allergens?: string[];
-  include_closed?: boolean; sort?: 'relevance' | 'eta' | 'rating' | 'price'; limit?: number;
+  meal?: Meal; include_closed?: boolean; sort?: 'relevance' | 'eta' | 'rating' | 'price'; limit?: number;
 }
 
 // If the words in the request match nothing ("street food snack"), drop the words,
 // keep every hard filter (price, ETA, spice, diet), and say so, instead of
 // returning an empty list that makes an agent guess again.
 export async function searchRestaurants(user: User, f: SearchInput) {
+  // A named dish wins over the time of day: "idli for dinner" is still idli.
+  f = { ...f, meal: f.dish_query || /dessert/i.test(f.cuisine ?? '') ? undefined : f.meal ?? mealFrom(f.query ?? '') };
   const first = await runSearch(user, f);
   if (first.count && f.dish_query && !first.full_match) {
     first.notes.unshift(`No safe dish matches all of "${f.dish_query}" with these filters; these match part of it. Tell the user that.`);
@@ -127,6 +130,7 @@ async function runSearch(owner: User, f: SearchInput) {
     hiddenBySafety += menu.length - safe.length;
     let match = safe.filter((x) =>
       (!f.veg_only || x.diet === 'veg') &&
+      (!f.meal || fitsMeal(x.name, f.meal)) &&
       (f.max_price === undefined || x.price_paise <= f.max_price * 100) &&
       (f.min_price === undefined || x.price_paise >= f.min_price * 100) &&
       (minSpice === undefined || x.spice >= minSpice) &&
@@ -140,17 +144,18 @@ async function runSearch(owner: User, f: SearchInput) {
     const rel = qWords.filter((w) => rText.includes(w)).length * 2 + Math.max(0, ...match.map((x) => scoreText(x, [...qWords, ...dWords])));
     if (qWords.length && rel === 0) continue;
 
-    const top = match.sort((a, b) => scoreText(b, [...qWords, ...dWords]) - scoreText(a, [...qWords, ...dWords]) || b.rating - a.rating).slice(0, 4);
+    const top = match.sort((a, b) => scoreText(b, [...qWords, ...dWords]) - scoreText(a, [...qWords, ...dWords]) || mealRank(b.name, f.meal) - mealRank(a.name, f.meal) || b.rating - a.rating).slice(0, 4);
     const e = deliveryFor(user, r, top[0].prep_min); // ETA if you order the best match
     results.push({ rel, r, e, top, cheapest: Math.min(...match.map((x) => x.price_paise)) });
   }
 
   const sort = f.sort ?? (qWords.length || dWords.length ? 'relevance' : 'rating');
-  results.sort((a, b) =>
+  const full = (x: (typeof results)[number]) => (f.sort ? 0 : mealRank(x.top[0].name, f.meal)); // proper meals before snacks
+  results.sort((a, b) => full(b) - full(a) || (
     sort === 'eta' ? a.e.eta_min - b.e.eta_min :
     sort === 'price' ? a.cheapest - b.cheapest :
     sort === 'rating' ? b.r.rating - a.r.rating :
-    b.rel - a.rel || b.r.rating - a.r.rating);
+    b.rel - a.rel || b.r.rating - a.r.rating));
 
   const limit = Math.min(f.limit ?? 6, 15);
   return {
@@ -168,7 +173,7 @@ async function runSearch(owner: User, f: SearchInput) {
     ],
   };
 }
-const STOP = new Set(['something', 'food', 'want', 'order', 'under', 'with', 'that', 'arrives', 'minutes', 'and', 'the', 'for', 'some', 'get', 'please', 'from', 'near', 'any', 'good', 'best', 'me', 'dish', 'dishes', 'restaurant', 'restaurants', 'veg', 'vegetarian', 'spicy', 'cheap']);
+const STOP = new Set(['breakfast', 'brunch', 'lunch', 'dinner', 'supper', 'meal', 'proper', 'snack', 'snacks', 'something', 'food', 'want', 'order', 'under', 'with', 'that', 'arrives', 'minutes', 'and', 'the', 'for', 'some', 'get', 'please', 'from', 'near', 'any', 'good', 'best', 'me', 'dish', 'dishes', 'restaurant', 'restaurants', 'veg', 'vegetarian', 'spicy', 'cheap']);
 
 // ---------- menu ----------
 export async function getMenu(user: User, restaurantId: string, opts: { include_blocked?: boolean } = {}) {

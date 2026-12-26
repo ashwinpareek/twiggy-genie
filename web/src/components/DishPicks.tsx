@@ -16,13 +16,13 @@ export function picksFrom(tools: ToolRun[], chosen: any[] = []): Pick[] {
   const all: Pick[] = t.name === 'get_menu'
     ? [...(t.output.dishes ?? [])].sort((a: any, b: any) => (b.rating ?? 0) - (a.rating ?? 0)).map((d: any) => card(d, t.output.restaurant))
     // one dish per restaurant first, then second choices, so the row isn't one kitchen
-    : [0, 1, 2].flatMap((k) => (t.output.restaurants ?? []).filter((r: any) => r.matching_dishes?.[k]).map((r: any) => card(r.matching_dishes[k], r)));
+    : [0, 1, 2, 3].flatMap((k) => (t.output.restaurants ?? []).filter((r: any) => r.matching_dishes?.[k]).map((r: any) => card(r.matching_dishes[k], r)));
   const base = (n: string) => n.replace(/ \(.*/, '');
   const seen = new Set<string>(chosen.map((c) => base(c.name)));
   const free = all.filter((p) => !taken.has(p.id) && Number.isFinite(p.price));
   const fresh = free.filter((p) => !seen.has(base(p.name)) && seen.add(base(p.name)));
   // A narrow search may only have one or two dishes; then show other kitchens' versions.
-  return (fresh.length >= 3 ? fresh : [...fresh, ...free.filter((p) => !fresh.includes(p))]).slice(0, 6);
+  return (fresh.length >= 3 ? fresh : [...fresh, ...free.filter((p) => !fresh.includes(p))]).slice(0, 12);
 }
 
 export function DishPicks({ picks, also, cart, onCart }: { picks: Pick[]; also: boolean; cart: any; onCart: (c: any) => void }) {

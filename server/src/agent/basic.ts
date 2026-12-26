@@ -5,6 +5,7 @@
 import { q } from '../db/index.js';
 import type { GateState } from './gate.js';
 import { isAffirmative, isBrowsing } from './gate.js';
+import { mealFrom } from '../domain/meals.js';
 import { normalizeAllergen } from '../domain/food.js';
 
 const NUM: Record<string, number> = { one: 1, a: 1, an: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -40,6 +41,9 @@ export function parseRequest(text: string, dishWords: Set<string>): Parsed {
   const dish = [...new Set(words.filter((w) => dishWords.has(w) && !NOT_DISH.has(w)))];
   if (dish.length) filters.dish_query = dish.join(' ');
   else { const c = CUISINES.find(([re]) => re.test(t)); if (c) filters.cuisine = c[1]; }
+
+  const meal_ = dish.length ? undefined : mealFrom(text);
+  if (meal_) filters.meal = meal_;
 
   const n = t.match(/\bfor (two|three|four|five|six|\d{1,2})\b/) ?? t.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|teen|char)\b/);
   const count = n ? Number(n[1]) || NUM[n[1]] || 1 : 1;
@@ -140,7 +144,7 @@ export async function basicReply(message: string, state: GateState, run: Run): P
   const p = parseRequest(place ? message.replace(place, '') : message, words);
   if (place) p.signal = true;
   if (!p.signal) return 'What are you in the mood for? A dish, a cuisine, or something like “spicy under ₹300” works.';
-  const found = await run('search_restaurants', p.filters);
+  const found = await run('search_restaurants', isBrowsing(message) ? { ...p.filters, limit: 15 } : p.filters);
   if (found.error) return found.error.message;
   const options = (found.restaurants ?? []).flatMap((r: any) => r.dishes.map((d: any) => ({ ...d, from: r.name })));
   const cap = p.filters.max_price as number | undefined;
@@ -149,7 +153,7 @@ export async function basicReply(message: string, state: GateState, run: Run): P
   const d = fits[0];
   if (isBrowsing(message)) {
     state.suggested = { id: d.id, name: d.name, price: d.price, qty: p.qty };
-    const n = new Set(fits.map((x: any) => x.from)).size;
+    const n = Number(found.count) || new Set(fits.map((x: any) => x.from)).size;
     return `${found.no_exact_match ? 'I couldn’t find exactly that, but here is what fits you. ' : `Here is what ${n === 1 ? 'one kitchen has' : `${n} kitchens have`} for you. `}I’d go for ${d.name} from ${d.from}, ₹${d.price}, about ${d.eta_min} minutes. Add it, or pick another below.`;
   }
   if (found.no_exact_match || lead) {

@@ -6,6 +6,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { fallbackModel, modelSpecs, type Meter } from './llm.js';
 import { forModel, looseSchema } from './compact.js';
 import { basicReply } from './basic.js';
+import { mealFrom } from '../domain/meals.js';
 import { checkPlaceOrder, claimsOrderPlaced, isAffirmative, type GateState, isBrowsing } from './gate.js';
 import { timeOfDay, weatherFor, suggestionHint, memoryFor } from './context.js';
 import type { User } from '../services/users.js';
@@ -29,7 +30,7 @@ USER PROFILE (enforced by the server too)
 - Order history: ${ctx.memory ? JSON.stringify(ctx.memory) : 'no past orders yet'}.
 
 HOW TO WORK
-1. Search with ONLY the filters the user actually gave. "under ₹300" → max_price 300, keep quantity × price within it, "in 30 minutes" → max_eta_min 30. The default budget is not a filter: if the order goes over it, still add and preview it, and the server will ask for a second yes. "spicy" → min_spice 3 (scale 0–5). A named dish → dish_query. "no dairy" or an allergy said in chat → exclude_allergens on every search. Do not add a cuisine, rating or keyword they didn't mention; put a mood like "light" into your choice, not into the filters.
+1. Search with ONLY the filters the user actually gave. "under ₹300" → max_price 300, keep quantity × price within it, "in 30 minutes" → max_eta_min 30. The default budget is not a filter: if the order goes over it, still add and preview it, and the server will ask for a second yes. "spicy" → min_spice 3 (scale 0–5). A named dish → dish_query. A named meal → meal. "no dairy" or an allergy said in chat → exclude_allergens on every search. Do not add a cuisine, rating or keyword they didn't mention; put a mood like "light" into your choice, not into the filters.
 2. LOOKING IS NOT ORDERING. If they ask what there is ("veg manchurian options", "what biryani can I get?", "show me desserts", "menu dikhao"), search only and change nothing in the cart. Name your pick and ask which one they want.
    Otherwise ACT once there is any food signal (a dish, cuisine, diet such as "jain" or "gluten free", meal, price, taste). Search, pick the best match yourself, add it, and say in one line why you chose it. One search is normally enough. "for two" → quantity 2. Keep the quantity they asked for, also when you switch to a different dish.
 3. ASK one short question and call no cart tools when: there is no food signal at all ("something nice", "order something"); the message refers to something that doesn't exist ("make it two" with an empty cart); or a reference fits several items ("swap the paneer" with two paneer dishes). Never ask about what the profile already answers.
@@ -73,6 +74,11 @@ export async function runTurn(t: TurnInput) {
   // Every tool call goes through here, whether a model or the code below asked for it.
   async function runTool(name: string, input: any, id: string) {
     toolCalls++;
+    if (name === 'search_restaurants') {
+      // "Not a breakfast" must hold even if the model forgets to pass the meal on.
+      const meal = mealFrom(t.message);
+      input = { ...input, ...(meal && !input?.dish_query ? { meal } : {}), ...(browsing ? { limit: 15 } : {}) };
+    }
     const started = Date.now();
     t.emit({ type: 'tool_call', id, name, input });
     // Code-level gate: Genie can't place an order the human hasn't approved.

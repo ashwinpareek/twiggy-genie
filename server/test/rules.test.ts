@@ -128,3 +128,16 @@ describe('looking is not ordering', async () => {
   it.each(['Veg Manchurian options.', 'What Street Food dishes can I get?', 'show me desserts', 'menu dikhao', 'any biryani under 300?', 'which kitchens are open?'])('browsing: %s', (m) => expect(isBrowsing(m)).toBe(true));
   it.each(['order something spicy under 300', 'something spicy under ₹300 that arrives in 30 minutes', 'get me a light jain lunch', 'kuch teekha chahiye, 300 ke andar', 'You pick the best option for me and show me the preview.', 'add veg manchurian', 'yes, place it', 'Preview my order'])('ordering: %s', (m) => expect(isBrowsing(m)).toBe(false));
 });
+
+describe('meals', async () => {
+  const { fitsMeal, mealFrom } = await import('../src/domain/meals.js');
+  const { isBrowsing } = await import('../src/agent/gate.js');
+  it.each([['I want to have proper dinner not a breakfast.', 'dinner'], ['I want to have lunch under 500 rupees. Gather all the options available.', 'lunch'], ['a quick South Indian breakfast', 'breakfast'], ['a dessert under 150', 'dessert'], ['kadai paneer', undefined]])('%s → %s', (m, meal) => expect(mealFrom(m as string)).toBe(meal));
+  it.each(['Idli Sambar (Combo)', 'Rasmalai (Large)', 'Medu Vada', 'Rava Upma', 'Masala Dosa (Combo)', 'Pani Puri', 'Fruit Custard'])('%s is not dinner', (d) => expect(fitsMeal(d, 'dinner')).toBe(false));
+  it.each(['Veg Thali', 'Paneer Biryani', 'Dal Makhani (Large)', 'Veg Hakka Noodles', 'Prawn Curry'])('%s is dinner', (d) => expect(fitsMeal(d, 'dinner')).toBe(true));
+  it('wanting a meal shows options; asking for one orders it', () => {
+    expect(isBrowsing('I want to have proper dinner not a breakfast.')).toBe(true);
+    expect(isBrowsing('get me a light jain lunch')).toBe(false);
+    expect(isBrowsing('I want prawn curry')).toBe(false);
+  });
+});

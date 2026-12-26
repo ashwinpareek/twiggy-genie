@@ -1,5 +1,6 @@
 // The Twiggy MCP server. One McpServer is built per request, bound to the user
 // resolved from the bearer token, so a tool can only ever see that user's data.
+import { MEALS } from '../domain/meals.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import * as C from '../services/commerce.js';
@@ -52,6 +53,7 @@ export function buildMcpServer(user: User, onCall?: ToolHook) {
       query: z.string().max(200).optional().describe('Free text, e.g. "south indian breakfast"'),
       dish_query: z.string().max(100).optional().describe('Dish name to match, e.g. "paneer", "dosa"'),
       cuisine: z.string().max(40).optional().describe('e.g. North Indian, South Indian, Chinese, Italian, Biryani, Street Food, Healthy'),
+      meal: z.enum(MEALS).optional().describe('Set when the user names a meal: "dinner" leaves out idli, snacks and sweets. Ignored when dish_query is set.'),
       veg_only: z.boolean().optional().describe('Only pure-veg dishes, even if the user eats non-veg'),
       max_price: z.number().positive().optional().describe('Max price per dish in rupees'),
       min_price: z.number().nonnegative().optional(),

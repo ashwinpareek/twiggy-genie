@@ -54,5 +54,6 @@ export function isBrowsing(msg: string): boolean {
   const m = msg.toLowerCase();
   if (/\b(order|add|buy|place|book|pick|choose|preview|checkout|cart|swap|replace|cancel|track|mangwa|mangao|manga ?do)\b/.test(m)) return false;
   return /\b(options?|choices?|varieties|menu|list|browse|suggest(ions?)?|recommend(ations?)?|alternatives|dikhao|dikha ?do|kya kya|kya hai)\b/.test(m)
+    || /\b(want|like|feel like|need|chahiye)\b.*\b(breakfast|lunch|dinner|meal|something|food|khana)\b/.test(m) && !/\b(under|below|within|spicy|sweet|light|for (two|three|four|\d+))\b|\d/.test(m)
     || /\bshow( me)?\b/.test(m) || /\b(what|which)\b.*\b(can i|do you|have|are|is|available|open|there|get)\b/.test(m) || /\b(any|do you have|is there|are there)\b.*\?/.test(m);
 }
