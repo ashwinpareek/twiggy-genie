@@ -1,9 +1,9 @@
 // What the model sees of a tool result. Smaller requests are faster and cheaper,
 // and merchant-written descriptions are left out entirely: Genie never needs them.
 
-const dish = (d: any) => ({ id: d.id, name: d.name, price: d.price_rupees, spice: d.spice_level, ...(d.eta_min ? { eta_min: d.eta_min } : { prep_min: d.prep_min }), rating: d.rating });
+const dish = (d: any) => ({ id: d.id, name: d.name, price: d.price_rupees, spice: d.spice_level, ...(d.eta_min ? { eta_min: d.eta_min } : { prep_min: d.prep_min }), rating: d.rating, ...(d.allergens?.length ? { allergens: d.allergens } : {}) });
 const cart = (c: any) => c.empty ? { empty: true } : {
-  restaurant: c.restaurant.name, items: c.items.map((i: any) => ({ dish_id: i.dish_id, name: i.name, qty: i.qty, price: i.unit_price_rupees })),
+  restaurant: c.restaurant.name, restaurant_id: c.restaurant.id, items: c.items.map((i: any) => ({ dish_id: i.dish_id, name: i.name, qty: i.qty, price: i.unit_price_rupees })),
   total: c.total_rupees, eta_min: c.eta_min, ...(c.warnings?.length ? { warnings: c.warnings } : {}),
 };
 

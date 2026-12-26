@@ -3,7 +3,7 @@
 // *human* actually said yes, in a later turn than the preview they saw.
 
 export interface PreviewMemo { confirmation_id: string; total_rupees: number; needs_ack: string[]; turn: number }
-export interface GateState { turn: number; preview?: PreviewMemo; yesTurns: number[]; ordered?: { code: string; turn: number } }
+export interface GateState { turn: number; preview?: PreviewMemo; yesTurns: number[]; ordered?: { code: string; turn: number }; suggested?: { id: string; name: string; price: number; qty: number; replace?: boolean } }
 
 const YES = /\b(yes|yeah|yep|yup|ya|yess+|sure|ok|okay|okk|confirm(ed)?|go ahead|place( it| the order)?|order it|do it|proceed|haan|han|haa|ha|ji|theek hai|thik hai|kar do|kardo|done|perfect|sounds good|looks good|correct)\b|👍|✅/i;
 const NO = /\b(no|nope|nah|not|don'?t|wait|hold|stop|cancel|change|instead|but|nahi|nahin|mat|ruko|remove|swap|actually)\b/i;

@@ -59,6 +59,7 @@ export function buildMcpServer(user: User, onCall?: ToolHook) {
       max_eta_min: z.number().int().positive().optional().describe('Must arrive within this many minutes'),
       min_spice: z.number().int().min(0).max(5).optional().describe('0 not spicy, 1 mild, 2 medium, 3 spicy, 4 hot, 5 extra hot. "spicy" = 3'),
       max_spice: z.number().int().min(0).max(5).optional().describe('Same 0–5 scale; use for "mild" or "less spicy"'),
+      exclude_allergens: z.array(z.string().max(40)).max(10).optional().describe('Allergens the user mentioned in conversation that are not in their profile, e.g. ["dairy"]. Profile allergens always apply.'),
       include_closed: z.boolean().optional(),
       sort: z.enum(['relevance', 'eta', 'rating', 'price']).optional(),
       limit: z.number().int().min(1).max(50).optional().describe('Default 6, at most 15 are returned'),

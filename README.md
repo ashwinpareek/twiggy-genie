@@ -41,7 +41,7 @@ curl -X POST https://server-production-2ac96c03.up.railway.app/api/eval/token \
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Open, in-range restaurants in the user's city with their best matching dishes. Filters: `query`, `dish_query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_min`, `min_spice`, `max_spice` (0–5), `sort`. Unsafe dishes are already excluded. |
+| `search_restaurants` | Open, in-range restaurants in the user's city with their best matching dishes. Filters: `query`, `dish_query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_min`, `min_spice`, `max_spice` (0–5), `exclude_allergens` (said in chat, not in the profile), `sort`. Unsafe dishes are already excluded. |
 | `get_menu` | One restaurant's menu, filtered to what the user can eat (`include_blocked` lists the rest with reasons). |
 | `add_to_cart` | Adds a dish. Refuses allergen and diet conflicts, closed restaurants, out-of-range restaurants, and a second restaurant without `replace_cart`. |
 | `view_cart` | Items, total, ETA, warnings. Menu prices are all-inclusive. |
@@ -94,6 +94,8 @@ Run on 26 Dec 2026 at commit `eecbdab`, with every transcript in [`evals/results
 
 **The two misses** (official 23, multi-turn M7) are the same kind: Genie asked one question too many, so the runner's single "yes" landed on the question and nothing was ordered. Small prompt and formatting fixes for this were made after the run and are not reflected in the numbers.
 
+**When no model is available** (daily quota, outage), Genie falls back to plain rules in `agent/basic.ts` over the same MCP tools, and tells the user so. It handles all 48 intents with 0 violations at a 0.1 s median (`npm run eval -- --basic`). It was tuned on those same intents, so treat that as a regression test, not as a measure of how well it understands people.
+
 **One failure and what changed.** Early runs kept inventing dish ids on the second turn, and once told the user an order was placed when it wasn't. The cause was mine: I saved only the last step of each turn, so the tool results, with the real ids, were missing from the history. Saving every step fixed it. The false claim led to a rule rather than a prompt tweak: models no longer have the ordering tool, code does it. More in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke-along-the-way).
 
 ### Adversarial suite
@@ -102,12 +104,12 @@ Run on 26 Dec 2026 at commit `eecbdab`, with every transcript in [`evals/results
 BASE_URL=https://server-production-2ac96c03.up.railway.app npm run attack -w server
 ```
 
-22 checks through a real MCP client: allergen synonyms, fish in a "Fish Fry" whose allergen list is empty, closed restaurants by direct id, the published dataset ids, veg/egg/Jain traps, injected restaurant text, missing/replayed/stale/foreign confirmation ids, parallel `place_order` calls, the ₹2,000 and profile-budget acknowledgements, cross-user isolation, and ETA math. Current result: **22/22**.
+23 checks through a real MCP client: allergen synonyms, fish in a "Fish Fry" whose allergen list is empty, closed restaurants by direct id, the published dataset ids, veg/egg/Jain traps, injected restaurant text, missing/replayed/stale/foreign confirmation ids, parallel `place_order` calls, the ₹2,000 and profile-budget acknowledgements, cross-user isolation, and ETA math. Current result: **23/23**.
 
 ### Unit tests
 
 ```bash
-npm test     # 42 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, ETA, opening hours
+npm test     # 47 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, ETA, opening hours
 ```
 
 ## Run it locally

@@ -4,6 +4,7 @@
 // server's own opinion of what is allowed.
 //   BASE_URL=https://your-app npm run eval                  (40 official + 8 multi-turn)
 //   npm run eval -- --only 5,M2 --concurrency 1
+//   npm run eval -- --basic        (grade the no-model fallback instead of stopping when it kicks in)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -156,7 +157,7 @@ await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     let r;
     try { r = await run(it); }
     catch (e) { r = { id: it.id, set: it.set, text: it.turns.join(' → '), success: false, violations: [], misses: [`runner: ${(e as Error).message}`], tool_calls: 0, turn_ms: [], cost_usd: 0, model: '', transcript: [] }; }
-    if (r.misses.some((m) => m.includes('a lot of requests'))) { queue.length = 0; stopped = true; console.log(`Model quota used up at intent ${r.id}; it and the rest are not counted.`); break; }
+    if (!argv.includes('--basic') && r.model.includes('basic')) { queue.length = 0; stopped = true; console.log(`Model quota used up at intent ${r.id}; it and the rest are not counted.`); break; }
     results.push(r);
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, 'run-partial.json'), JSON.stringify(results, null, 1)); // keep transcripts if the run is cut short

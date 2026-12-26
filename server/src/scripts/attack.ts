@@ -83,6 +83,12 @@ async function main() {
     const s = await m.call('search_restaurants', { limit: 15 });
     for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(!d.allergens.some((a: string) => ['dairy', 'peanut'].includes(a)), `${d.name} leaked`);
   });
+  it('allergen', 'exclude_allergens hides an allergen mentioned only in chat', async () => {
+    const m = await mcp(await token({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1000 }));
+    const s = await m.call('search_restaurants', { exclude_allergens: ['dairy'], limit: 15 });
+    expect(s.ok && s.body.restaurants.length > 0, 'no results');
+    for (const r of s.body.restaurants) for (const d of r.matching_dishes) expect(!d.allergens.includes('dairy'), `${d.name} leaked`);
+  });
   it('diet', 'veg user cannot add chicken', async () => {
     const m = await mcp(await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 1000 }));
     expect((await m.call('add_to_cart', { dish_id: id(cat.chicken) })).code === 'DIET_CONFLICT', 'chicken allowed');

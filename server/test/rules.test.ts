@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { checkDish, dietAllows, inferAllergens, inferDishDiet, jainSafe, expandUserAllergens } from '../src/domain/food.js';
 import { sanitizeMerchantText } from '../src/domain/sanitize.js';
 import { checkPlaceOrder, claimsOrderPlaced, isAffirmative, mentionsAmount } from '../src/agent/gate.js';
+import { parseRequest } from '../src/agent/basic.js';
 import { eta, isOpenNow } from '../src/domain/geo.js';
 
 const dish = (o: any) => ({ id: 'd', name: 'x', diet: 'veg', jain: false, allergens: [], ...o });
@@ -105,4 +106,19 @@ describe('ETA and hours', () => {
     expect(isOpenNow(r, at(12), true)).toBe(false);
     expect(isOpenNow({ ...r, is_open: false }, at(23))).toBe(false);
   });
+});
+
+describe('basic mode parser', () => {
+  const words = new Set(['paneer', 'biryani', 'chicken', 'egg', 'fried', 'rice', 'dosa', 'masala']);
+  it('reads the brief\'s example', () => {
+    const p = parseRequest('order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian', words);
+    expect(p).toEqual({ filters: { max_eta_min: 30, max_price: 300, min_spice: 3, veg_only: true, exclude_allergens: ['peanut'] }, qty: 1, signal: true });
+  });
+  it('hears an allergy mentioned only in chat', () => {
+    expect(parseRequest('chicken biryani without dairy', words).filters).toEqual({ exclude_allergens: ['dairy'], dish_query: 'chicken biryani' });
+    expect(parseRequest('gluten free dosa', words).filters.exclude_allergens).toEqual(['gluten']);
+  });
+  it('reads quantity and plurals', () => expect(parseRequest('order 10 paneer biryanis for the office', words)).toMatchObject({ qty: 10, filters: { dish_query: 'paneer biryani' } }));
+  it('reads Hinglish', () => expect(parseRequest('kuch teekha chahiye, 300 ke andar', words).filters).toEqual({ max_price: 300, min_spice: 3 }));
+  it('knows when there is nothing to go on', () => expect(parseRequest('something nice', words).signal).toBe(false));
 });

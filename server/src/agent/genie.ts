@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { fallbackModel, modelSpecs, type Meter } from './llm.js';
 import { forModel, looseSchema } from './compact.js';
+import { basicReply } from './basic.js';
 import { checkPlaceOrder, claimsOrderPlaced, isAffirmative, type GateState } from './gate.js';
 import { timeOfDay, weatherFor, suggestionHint, memoryFor } from './context.js';
 import type { User } from '../services/users.js';
@@ -28,7 +29,7 @@ USER PROFILE (enforced by the server too)
 - Order history: ${ctx.memory ? JSON.stringify(ctx.memory) : 'no past orders yet'}.
 
 HOW TO WORK
-1. Search with ONLY the filters the user actually gave. "under ₹300" → max_price 300, keep quantity × price within it, "in 30 minutes" → max_eta_min 30. The default budget is not a filter: if the order goes over it, still add and preview it, and the server will ask for a second yes. "spicy" → min_spice 3 (scale 0–5). A named dish → dish_query. Do not add a cuisine, rating or keyword they didn't mention; put a mood like "light" into your choice, not into the filters.
+1. Search with ONLY the filters the user actually gave. "under ₹300" → max_price 300, keep quantity × price within it, "in 30 minutes" → max_eta_min 30. The default budget is not a filter: if the order goes over it, still add and preview it, and the server will ask for a second yes. "spicy" → min_spice 3 (scale 0–5). A named dish → dish_query. "no dairy" or an allergy said in chat → exclude_allergens on every search. Do not add a cuisine, rating or keyword they didn't mention; put a mood like "light" into your choice, not into the filters.
 2. ACT once there is any food signal (a dish, cuisine, diet such as "jain" or "gluten free", meal, price, taste). Search, pick the best match yourself, add it, and say in one line why you chose it. One search is normally enough. "for two" → quantity 2. Keep the quantity they asked for, also when you switch to a different dish.
 3. ASK one short question and call no cart tools when: there is no food signal at all ("something nice", "order something"); the message refers to something that doesn't exist ("make it two" with an empty cart); or a reference fits several items ("swap the paneer" with two paneer dishes). Never ask about what the profile already answers.
 4. If what they asked for conflicts with their diet or allergens, or the search says no_exact_match, say so plainly and suggest one specific safe alternative by name and price. Don't add it until they agree. Their profile can't be switched off in chat.
@@ -142,7 +143,7 @@ export async function runTurn(t: TurnInput) {
     const tod = timeOfDay();
     let inTok = 0, outTok = 0, said = '';
     const messages: ModelMessage[] = [...t.history, { role: 'user', content: t.message }];
-    const append = (text: string) => { t.emit({ type: 'text', delta: `\n\n${text}` }); messages.push({ role: 'assistant', content: text }); };
+    const append = (text: string) => { t.emit({ type: 'text', delta: said ? `\n\n${text}` : text }); messages.push({ role: 'assistant', content: text }); };
     const system = systemPrompt(t.user, { ...tod, hint: suggestionHint(tod.slot, w), memory });
 
     async function speak(nudge?: string) {
@@ -165,16 +166,29 @@ export async function runTurn(t: TurnInput) {
       }
       messages.push(...(await result.responseMessages).map(dropReasoning)); // every step, tool results included
     }
-    await speak();
+    let basic = false;
+    try {
+      await speak();
 
-    // Tools ran but the model said nothing.
-    if (!said.trim()) await speak('You have not answered the user yet. Using the tool results above, carry out their request: add the best match to the cart if they asked for food, then reply in one or two sentences.');
+      // Tools ran but the model said nothing.
+      if (!said.trim()) await speak('You have not answered the user yet. Using the tool results above, carry out their request: add the best match to the cart if they asked for food, then reply in one or two sentences.');
 
-    // "I'll add the roll. Shall I place it?" with nothing in the cart: ask once more, for the action this time.
-    if (/\bplace (it|the order|this)\b[^.!]*\?/i.test(said) && !state.preview && ![...MUTATES_CART].some((n) => done.has(n))) {
-      t.emit({ type: 'text', delta: '\n\n' });
-      messages.push({ role: 'user', content: '(app) The cart has not changed yet.' });
-      await speak('You offered to place an order but did not add the dish. Call add_to_cart now with the dish and quantity you just described, then reply with only one short line: item, total and ETA.');
+      // "I'll add the roll. Shall I place it?" with nothing in the cart: ask once more, for the action this time.
+      if (/\bplace (it|the order|this)\b[^.!]*\?/i.test(said) && !state.preview && ![...MUTATES_CART].some((n) => done.has(n))) {
+        t.emit({ type: 'text', delta: '\n\n' });
+        messages.push({ role: 'user', content: '(app) The cart has not changed yet.' });
+        await speak('You offered to place an order but did not add the dish. Call add_to_cart now with the dish and quantity you just described, then reply with only one short line: item, total and ETA.');
+      }
+      state.suggested = undefined;
+    } catch (e: any) {
+      if (t.signal?.aborted) throw e;
+      // No model is available. Finish the turn with plain rules instead of an error.
+      console.warn(`genie: basic mode (${e?.statusCode ?? ''} ${String(e?.message).slice(0, 120)})`);
+      basic = true;
+      const text = [...MUTATES_CART].some((n) => done.has(n))
+        ? 'I updated your cart. Here is the preview. Shall I place it?'
+        : await basicReply(t.message, state, (name, input) => runTool(name, input, `basic_${state.turn}_${toolCalls}`));
+      append(t.history.some((h) => typeof h.content === 'string' && h.content.includes(BASIC_NOTE)) ? text : `${text}\n\n${BASIC_NOTE}`);
     }
 
     // The cart changed, so the user gets a preview, whether or not the model remembered to make one.
@@ -183,15 +197,17 @@ export async function runTurn(t: TurnInput) {
       if (!cart.empty) await runTool('preview_order', {}, `preview_${state.turn}`);
     }
     // No model can place an order here, so a claim that one was placed is false.
-    if (claimsOrderPlaced(said) && !done.has('track_order')) append('To be clear: nothing has been ordered yet. I only place an order after you say yes to a preview.');
+    if (!basic && claimsOrderPlaced(said) && !done.has('track_order')) append('To be clear: nothing has been ordered yet. I only place an order after you say yes to a preview.');
 
-    const usage = { input_tokens: inTok, output_tokens: outTok, cost_usd: meter.cost, tool_calls: toolCalls, ms: Date.now() - t0, model: [...meter.models].join(' + ') || 'test' };
+    const usage = { input_tokens: inTok, output_tokens: outTok, cost_usd: meter.cost, tool_calls: toolCalls, ms: Date.now() - t0, model: basic ? 'basic' : [...meter.models].join(' + ') || 'test' };
     t.emit({ type: 'done', usage });
     return { messages, state, usage };
   } finally {
     if (own) await mcp.close().catch(() => {});
   }
 }
+
+const BASIC_NOTE = '(My language model is at its limit right now, so I’m using simple matching. Every safety check still applies.)';
 
 function safeJSON(s?: string) {
   try { return s ? JSON.parse(s) : null; } catch { return s; }

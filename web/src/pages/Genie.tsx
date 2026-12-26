@@ -241,7 +241,7 @@ function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void;
         </div>
       )}
       {m.error && <p className="msg-error" role="alert">{m.error}</p>}
-      {m.usage && <div className="usage">{m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? '' : 's'} · {(m.usage.ms / 1000).toFixed(1)} s · {m.usage.model === 'code' ? 'no model used' : `$${m.usage.cost_usd.toFixed(4)}`}</div>}
+      {m.usage && <div className="usage">{m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? '' : 's'} · {(m.usage.ms / 1000).toFixed(1)} s · {['code', 'basic'].includes(m.usage.model) ? 'no model used' : `$${m.usage.cost_usd.toFixed(4)}`}</div>}
     </div>
   );
 }

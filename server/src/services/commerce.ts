@@ -78,7 +78,7 @@ function reasonText(v: Violation): string {
 export interface SearchInput {
   query?: string; cuisine?: string; dish_query?: string; veg_only?: boolean;
   max_price?: number; min_price?: number; min_rating?: number; max_eta_min?: number;
-  max_spice?: number; min_spice?: number;
+  max_spice?: number; min_spice?: number; exclude_allergens?: string[];
   include_closed?: boolean; sort?: 'relevance' | 'eta' | 'rating' | 'price'; limit?: number;
 }
 
@@ -98,7 +98,9 @@ export async function searchRestaurants(user: User, f: SearchInput) {
   return { ...wider, no_exact_match: true, notes: [`Nothing safe for this user matches "${asked}". These are alternatives that meet the other filters; tell the user that before suggesting one.`, ...wider.notes] };
 }
 
-async function runSearch(user: User, f: SearchInput) {
+async function runSearch(owner: User, f: SearchInput) {
+  // An allergy mentioned only in conversation counts as much as one in the profile.
+  const user = f.exclude_allergens?.length ? { ...owner, allergens: [...owner.allergens, ...f.exclude_allergens] } : owner;
   const rs = await q<RestaurantRow>('SELECT * FROM restaurants WHERE lower(city)=lower($1) OR lower(city)=lower($2)', [user.city, canonicalCity(user.city)]);
   const ids = rs.map((r) => r.id);
   const dishes = ids.length ? await q<DishRow>('SELECT * FROM dishes WHERE restaurant_id = ANY($1) AND available', [ids]) : [];
