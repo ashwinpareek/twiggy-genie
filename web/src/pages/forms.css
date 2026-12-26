@@ -32,7 +32,7 @@
 /* sign in / sign up: a laid table beside the form */
 .auth.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; place-items: stretch; }
 .auth.split .auth-card { place-self: center; margin: 80px 20px 48px; }
-.auth-art { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--leaf); color: var(--paper); display: flex; align-items: flex-end; padding: 0 clamp(24px, 4vw, 60px) clamp(28px, 6vh, 60px); }
+.auth-art { position: sticky; top: 0; height: 100svh; overflow: hidden; background: radial-gradient(70% 60% at 46% 38%, #3d7046 0%, #235238 40%, #163a2a 75%, #10301f 100%); color: var(--paper); display: flex; align-items: flex-end; padding: 0 clamp(24px, 4vw, 60px) clamp(28px, 6vh, 60px); }
 .auth-art p { position: relative; margin: 0; max-width: 21em; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.25; letter-spacing: -.015em; }
 .table-top .dish-art { position: absolute; width: var(--d); height: var(--d); left: var(--x); top: var(--y); filter: drop-shadow(0 14px 16px rgba(0,0,0,.35)); }
 .table-top { position: absolute; inset: 0; --u: min(1vw, 1.55svh); }

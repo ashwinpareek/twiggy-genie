@@ -8,6 +8,10 @@ The idea: diet, allergen, budget and confirmation rules live in the server code,
 - **MCP endpoint:** `https://server-production-2ac96c03.up.railway.app/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
 - Architecture, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 
+![Landing page](docs/screenshots/landing.jpg)
+
+![Genie's home screen](docs/screenshots/genie-home.jpg)
+
 ## Get a test token
 
 ```bash

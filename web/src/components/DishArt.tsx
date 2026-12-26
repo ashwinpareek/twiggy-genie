@@ -120,9 +120,28 @@ const ART: Record<string, () => ReactNode> = {
   ),
   upma: () => <Bowl fill="#f7ecc9" dark="#d5b878"><Grains r={31} n={70} base="#f7ecc9" c={['#fffaf0', '#ecd9a1']} seed={21} />{scatter(10, 26, 4).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2" fill={i % 3 ? '#e07a2c' : '#6fae52'} />)}<CurryLeaf x={42} y={42} a={30} /><CurryLeaf x={58} y={58} a={110} /></Bowl>,
   khichdi: () => <Bowl fill="#efc453" dark="#b98524"><Grains r={31} n={60} base="#efc453" c={['#f8dd8e', '#d9a02f']} seed={31} />{scatter(9, 25, 14).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.4" fill={i % 2 ? '#7fb55a' : '#e07a2c'} />)}<circle cx="50" cy="49" r="7" fill="#fbe9a8" /><Coriander n={5} r={24} /></Bowl>,
+  // Drawn in more detail than the rest: it is also the centrepiece of the landing page.
   thali: () => (
-    <Plate><Bread r={13} x={50} y={67} /><circle cx="50" cy="42" r="10" fill="#e6e0cf" /><circle cx="50" cy="41" r="10" fill="#fffdf6" /><Coriander n={3} r={6} cx={50} cy={40} />
-      <Katori x={24} y={42} r={9} fill="#d3762a" /><Katori x={35} y={21} r={8.5} fill="#e9b93a" /><Katori x={65} y={21} r={8.5} fill="#8b4a24" /><Katori x={76} y={42} r={9} fill="#5a9a55" /><Katori x={24} y={66} r={7.5} fill="#fbf7ea" /><g><circle cx="76" cy="67" r="6.5" fill="#6b2f16" /><circle cx="76" cy="65.6" r="6.5" fill="#94471f" /></g></Plate>
+    <>
+      <circle cx="50" cy="50" r="47.5" fill="#9fa9a1" /><circle cx="50" cy="50" r="46.6" fill="#eef1ec" /><circle cx="50" cy="50" r="43.4" fill="#bcc6be" /><circle cx="50" cy="50.5" r="42.8" fill="#dde3dc" />
+      <path d="M9.5 38A42 42 0 0 1 38 9.5M90.5 62A42 42 0 0 1 62 90.5" stroke="#fff" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+      <path d="M20 58A32 32 0 0 0 44 81" stroke="#fff" strokeWidth=".9" fill="none" strokeLinecap="round" opacity=".7" />
+      {/* roti, folded over a second one */}
+      <ellipse cx="53" cy="72.5" rx="17.5" ry="14" fill="#b97f36" opacity=".55" /><circle cx="52" cy="70" r="15.5" fill="#d9a85c" /><circle cx="52" cy="69.3" r="15.2" fill="#efcd90" />
+      <path d="M37 68A15.2 15.2 0 0 1 67.1 67C58 62.5 46 63 37 68Z" fill="#f7dfb0" />
+      {scatter(16, 12.5, 203, 52, 70).map((q, k) => <ellipse key={k} cx={q.x} cy={q.y} rx={0.6 + q.k * 1.1} ry={0.5 + q.k * 0.6} transform={`rotate(${q.a} ${q.x} ${q.y})`} fill="#a9692a" opacity={0.45 + q.k * 0.4} />)}
+      {/* rice mound */}
+      <circle cx="50" cy="42.5" r="12.2" fill="#b9b39d" opacity=".5" /><circle cx="50" cy="41.3" r="12" fill="#f3eddb" />
+      {scatter(120, 11.3, 205, 50, 41).map((q, k) => <rect key={k} x={q.x - 1.3} y={q.y - 0.35} width="2.6" height=".7" rx=".35" transform={`rotate(${q.a} ${q.x} ${q.y})`} fill={['#fff', '#fffdf4', '#e9dfc3'][k % 3]} />)}
+      <g transform="translate(50 40) scale(.34)"><CurryLeaf x={-7} y={0} a={-40} /><CurryLeaf x={6} y={-3} a={35} /><Chilli x={2} y={12} a={-14} /></g>
+      {/* sambar, dal, chana, palak paneer, raita, gulab jamun */}
+      <Katori x={22.5} y={43} r={10} fill="#d0641f"><g>{scatter(7, 7, 207, 22.5, 43).map((q, k) => <ellipse key={k} cx={q.x} cy={q.y} rx="1.5" ry="1" transform={`rotate(${q.a} ${q.x} ${q.y})`} fill={['#e98f3c', '#7fae4c', '#a9441a'][k % 3]} />)}<g transform="translate(23 42) scale(.3)"><CurryLeaf x={0} y={0} a={50} /></g></g></Katori>
+      <Katori x={35} y={21.5} r={10} fill="#eab52f"><path d="M29 20C32 16 38 16 41 20" stroke="#f8d673" strokeWidth="1.3" fill="none" strokeLinecap="round" />{scatter(12, 7, 209, 35, 22).map((q, k) => <circle key={k} cx={q.x} cy={q.y} r=".6" fill={k % 3 ? '#6b4a1a' : '#c9371f'} />)}<g transform="translate(35 23) scale(.32)"><Coriander n={3} r={9} cx={0} cy={0} /></g></Katori>
+      <Katori x={65} y={21.5} r={10} fill="#7c3b1a">{scatter(15, 7.2, 211, 65, 21.5).map((q, k) => <g key={k}><circle cx={q.x} cy={q.y + 0.3} r="1.7" fill="#8f5422" /><circle cx={q.x} cy={q.y} r="1.6" fill="#dba85c" /></g>)}<g transform="translate(65 21) scale(.32)"><Coriander n={4} r={14} cx={0} cy={0} /></g></Katori>
+      <Katori x={77.5} y={43} r={10} fill="#4c7d35">{[[74, 40, 12], [80, 41, -18], [77, 46, 30], [82, 46.5, 8], [73, 45.5, -20]].map(([x, y, a], k) => <g key={k} transform={`translate(${x} ${y}) rotate(${a})`}><rect x="-1.9" y="-1.4" width="3.8" height="3.4" rx=".7" fill="#d9c790" /><rect x="-1.9" y="-1.9" width="3.8" height="3.4" rx=".7" fill="#fdf6e2" /></g>)}</Katori>
+      <Katori x={25} y={66} r={8.5} fill="#fbf8ec">{scatter(12, 5.8, 213, 25, 66).map((q, k) => <rect key={k} x={q.x} y={q.y} width="1.5" height=".9" rx=".4" transform={`rotate(${q.a} ${q.x} ${q.y})`} fill={['#8fbf6a', '#c0567f', '#6b4a1a'][k % 3]} />)}</Katori>
+      <Katori x={76.5} y={66} r={8} fill="#e6b45a"><Balls pts={[[74.2, 65], [79.3, 67.2]]} r={2.9} c="#8f3f1a" d="#5c230b" hi="#d08a57" /></Katori>
+    </>
   ),
   paratha: () => <Plate><Bread r={29} x={46} y={54} /><rect x="38" y="46" width="12" height="10" rx="2.4" fill="#fdf0b2" transform="rotate(14 44 51)" /><Katori x={74} y={29} r={10} fill="#fffdf6"><Coriander n={2} r={4} cx={74} cy={29} /></Katori></Plate>,
   bhature: () => <Plate><Bread r={23} x={36} y={42} puffy /><Bread r={15} x={33} y={71} puffy /><Katori x={67} y={61} r={16} fill="#8b4a24">{scatter(11, 11, 6, 67, 61).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.7" fill="#dba45a" />)}</Katori><Onion x={70} y={29} r={7} /></Plate>,

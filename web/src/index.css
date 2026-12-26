@@ -1,10 +1,10 @@
 /* Twiggy design tokens.
-   Steel-thali base, curry-leaf ink, turmeric for action, chilli for refusals.
+   Rice-paper base, a curry-leaf table, turmeric for action, chilli for refusals.
    The receipt (thermal paper + mono print) is the one place we use a mono face. */
 :root {
-  --steel: #e9ece6;
-  --steel-2: #dfe3dc;
-  --steel-3: #cfd5cd;
+  --steel: #f7f1e4;
+  --steel-2: #efe6d3;
+  --steel-3: #d9ccb2;
   --leaf: #183a2b;
   --leaf-2: #24543e;
   --leaf-soft: #4c6b5b;
@@ -12,10 +12,10 @@
   --haldi-2: #ffd45c;
   --chilli: #d2361e;
   --mint: #d3e8d9;
-  --paper: #fffffb;
+  --paper: #fffdf7;
   --ink: #142019;
-  --muted: #52635a;
-  --line: rgba(24, 58, 43, 0.14);
+  --muted: #665f4e;
+  --line: rgba(84, 60, 22, 0.17);
 
   --sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --print: 'Spline Sans Mono', ui-monospace, monospace;
@@ -48,14 +48,6 @@ button { cursor: pointer; }
 :focus-visible { outline: 2.5px solid var(--leaf); outline-offset: 3px; border-radius: 4px; }
 .on-dark :focus-visible { outline-color: var(--haldi); }
 
-/* brushed-steel grain under everything, very faint */
-body::before {
-  content: '';
-  position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.5;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(24,58,43,0.025) 0 1px, transparent 1px 7px);
-}
 #root { position: relative; z-index: 1; }
 
 /* ---------- buttons ---------- */
@@ -85,7 +77,7 @@ body::before {
   font-size: 12.5px;
   line-height: 1.55;
   padding: 22px 22px 30px;
-  filter: drop-shadow(0 18px 30px rgba(24, 58, 43, 0.16)) drop-shadow(0 2px 3px rgba(24, 58, 43, 0.12));
+  filter: drop-shadow(0 14px 22px rgba(74, 50, 14, 0.16)) drop-shadow(0 1px 2px rgba(74, 50, 14, 0.16));
   /* torn zig-zag at top and bottom */
   --zz: 8px;
   -webkit-mask:
@@ -101,7 +93,7 @@ body::before {
 .receipt .rc-head b { display: block; font-size: 15px; letter-spacing: 0.06em; }
 .receipt .rc-row { display: flex; justify-content: space-between; gap: 12px; }
 .receipt .rc-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.receipt .rc-dim { color: #6a756e; }
+.receipt .rc-dim { color: #6b6554; }
 .receipt .rc-rule { border-top: 1.5px dashed rgba(20,32,25,.35); margin: 10px 0; }
 .receipt .rc-total { font-weight: 600; font-size: 14px; }
 
@@ -135,7 +127,7 @@ body::before {
 }
 
 /* ---------- dish drawings, spice, cuisines ---------- */
-.dish-art { flex: none; border-radius: 50%; filter: drop-shadow(0 3px 4px rgba(24,58,43,.2)); }
+.dish-art { flex: none; border-radius: 50%; filter: drop-shadow(0 5px 7px rgba(74,50,14,.24)); }
 .receipt .dish-art { filter: none; }
 .spice { display: inline-flex; gap: 1px; vertical-align: -2px; }
 .spice path { fill: var(--steel-3); }
@@ -151,9 +143,16 @@ body::before {
 .cuisines button:hover .dish-art, .cuisines button:focus-visible .dish-art { transform: rotate(18deg) scale(1.05); filter: drop-shadow(0 8px 10px rgba(24,58,43,.26)); }
 .cuisines button:active .dish-art { transform: scale(.96); }
 .cuisines.big { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
-.cuisines.big .dish-art { width: 100%; height: auto; max-width: clamp(84px, 13svh, 128px); }
+.cuisines.big .dish-art { width: 100%; height: auto; max-width: 140px; }
 .cuisines.big b { font-size: 1rem; }
 @media (max-width: 900px) { .cuisines.big { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 10px; } .cuisines.big b { font-size: .9rem; } }
 
 .cart-empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 8px 0 4px; font-family: var(--sans); font-size: .92rem; }
 .cart-empty p { margin: 0; max-width: 24em; }
+
+/* ---------- the table: deep green, lit warm from above, dishes laid on it ---------- */
+.table { position: relative; isolation: isolate; overflow: hidden; color: var(--paper);
+  background: radial-gradient(60% 90% at 74% 38%, #3d7046 0%, #235238 38%, #163a2a 72%, #10301f 100%); }
+.table .dish-art { filter: drop-shadow(0 22px 20px rgba(4,20,10,.5)); }
+@keyframes serve { from { transform: translate(var(--fx, 60px), var(--fy, 40px)) rotate(24deg) scale(1.08); opacity: 0; } }
+.table .served { animation: serve 1s var(--ease-out) both; animation-delay: calc(var(--n, 0) * 110ms); }

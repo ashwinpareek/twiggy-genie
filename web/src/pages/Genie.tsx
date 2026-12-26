@@ -7,6 +7,7 @@ import { CartPanel, type GuardEvent } from '../components/CartPanel';
 import { ProfileFields, type ProfileDraft } from '../components/ProfileFields';
 import { useVoice } from '../components/useVoice';
 import { DishPicks, picksFrom } from '../components/DishPicks';
+import { DishArt } from '../components/DishArt';
 import { CuisineRow } from '../components/CuisineRow';
 import './genie.css';
 import './forms.css';
@@ -183,8 +184,11 @@ export default function Genie() {
           <div className="g-stream" ref={streamRef}>
             {empty ? (
               <div className="g-hello">
+                <div className="g-table table">
+                <div className="g-spread" aria-hidden="true"><DishArt name="Veg Thali" size={300} className="served q1" /><DishArt name="Masala Dosa" size={150} className="served q2" /></div>
                 <h1>{greeting(chips?.slot)}{me?.name && me.name !== 'Guest' && me.name !== 'Twiggy user' ? `, ${me.name.split(' ')[0]}` : ''}.</h1>
                 <p>Say what you feel like, in English or Hinglish. You’ll see the bill before anything is ordered.{chips?.weather && ` It’s ${chips.weather.temp_c}°C and ${chips.weather.label} in ${me?.city}.`}</p>
+                </div>
                 <CuisineRow diet={me?.diet} allergens={me?.allergens} onPick={(c) => send(cuisineAsk(c))} />
                 <div className="g-chips">
                   {(chips?.chips ?? ['Something spicy under ₹300 that arrives in 30 minutes', 'A light South Indian breakfast', 'kuch teekha chahiye, 300 ke andar']).map((c) => (

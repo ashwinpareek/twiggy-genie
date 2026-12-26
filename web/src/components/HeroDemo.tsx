@@ -12,7 +12,7 @@ type Line =
 
 const ASK = 'something spicy under ₹300 that arrives in 30 min. no peanuts, I’m vegetarian';
 const SCRIPT: Line[] = [
-  { k: 'call', tool: 'search_restaurants', args: 'spice ≥ 3 · ≤ ₹300 · ≤ 30 min' },
+  { k: 'call', tool: 'search_restaurants', args: 'spicy, ≤ ₹300' },
   { k: 'out', text: '5 kitchens fit, 159 dishes hidden for you', dim: true },
   { k: 'call', tool: 'add_to_cart', args: 'Lemon Rice' },
   { k: 'stamp', tone: 'no', text: 'ALLERGEN: PEANUT', note: 'refused by the server' },

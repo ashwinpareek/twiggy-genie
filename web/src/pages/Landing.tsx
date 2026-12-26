@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { HeroDemo } from '../components/HeroDemo';
 import { Wordmark } from '../components/Wordmark';
+import { DishArt } from '../components/DishArt';
 import { CuisineRow } from '../components/CuisineRow';
 import { api } from '../api';
 import './landing.css';
@@ -65,19 +66,24 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <header className="lp-nav">
-        <Link to="/" aria-label="Twiggy home"><Logo sub="genie" /></Link>
+      <header className="lp-nav on-dark">
+        <Link to="/" aria-label="Twiggy home"><Logo sub="genie" dark /></Link>
         <nav>
           <a href="#rules">How it stays safe</a>
           <a href="#connect">Connect an assistant</a>
           <a href="#evals">Eval results</a>
         </nav>
         <div className="lp-nav-cta">
-          {signedIn ? <Link className="btn small" to="/genie">Open Genie</Link> : <Link className="btn ghost small" to="/login">Sign in</Link>}
+          {signedIn ? <Link className="btn haldi small" to="/genie">Open Genie</Link> : <Link className="btn ghost small" to="/login">Sign in</Link>}
         </div>
       </header>
 
-      <section className="lp-hero">
+      <section className="lp-hero table on-dark">
+        <div className="lp-spread" aria-hidden="true">
+          <DishArt name="Veg Thali" size={500} className="served p1" />
+          <DishArt name="Pani Puri" size={210} className="served p2" />
+          <DishArt name="Gulab Jamun" size={150} className="served p3" />
+        </div>
         <div className="lp-hero-copy">
           <h1>Tell any AI what you’re hungry for.</h1>
           <p className="lp-lede">
