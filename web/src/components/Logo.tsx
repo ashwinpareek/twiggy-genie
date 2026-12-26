@@ -10,7 +10,7 @@ export function Sprig({ size = 26, dark = false }: { size?: number; dark?: boole
 
 export function Logo({ dark = false, sub }: { dark?: boolean; sub?: string }) {
   return (
-    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontWeight: 700, fontSize: 19, letterSpacing: '-0.02em', fontVariationSettings: '"wdth" 85' }}>
+    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap', fontWeight: 700, fontSize: 19, letterSpacing: '-0.02em', fontVariationSettings: '"wdth" 85' }}>
       <Sprig dark={dark} />
       <span>twiggy{sub ? <span style={{ fontWeight: 400, opacity: 0.7 }}> {sub}</span> : null}</span>
     </span>

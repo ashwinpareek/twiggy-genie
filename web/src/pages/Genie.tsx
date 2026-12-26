@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, inr, allergenLabel, type Profile } from '../api';
 import { Logo } from '../components/Logo';
 import { Trace, type ToolRun } from '../components/Trace';
 import { CartPanel, type GuardEvent } from '../components/CartPanel';
 import { ProfileFields, type ProfileDraft } from '../components/ProfileFields';
 import { useVoice } from '../components/useVoice';
+import { DishPicks, picksFrom } from '../components/DishPicks';
+import { CuisineRow } from '../components/CuisineRow';
 import './genie.css';
 import './forms.css';
 
@@ -18,6 +20,8 @@ const DIET_LABEL: Record<string, string> = { veg: 'Veg', jain: 'Jain', eggetaria
 
 export default function Genie() {
   const nav = useNavigate();
+  const { state: from } = useLocation();
+  const asked = useRef(false);
   const [me, setMe] = useState<Profile | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [session, setSession] = useState<string | undefined>();
@@ -31,6 +35,7 @@ export default function Genie() {
   const [drawer, setDrawer] = useState<null | 'profile' | 'connect'>(null);
   const [sheet, setSheet] = useState(false);
   const [speak, setSpeak] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const voice = useVoice((text) => send(text));
@@ -60,7 +65,7 @@ export default function Genie() {
     return () => es.close();
   }, [me]);
 
-  useEffect(() => { streamRef.current?.scrollTo({ top: streamRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
+  useEffect(() => { if (msgs.length) streamRef.current?.scrollTo({ top: streamRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
 
   const patchLast = useCallback((fn: (m: Extract<Msg, { role: 'assistant' }>) => void) => {
     setMsgs((all) => {
@@ -119,8 +124,16 @@ export default function Genie() {
     }
   }
 
+  // Arriving from a cuisine on the landing page: ask for it once.
+  useEffect(() => {
+    if (!me || !from?.cuisine || asked.current) return;
+    asked.current = true;
+    nav('/genie', { replace: true, state: null });
+    send(cuisineAsk(from.cuisine));
+  }, [me]);
+
   async function openSession(id: string) {
-    if (!id) { setSession(undefined); setMsgs([]); return; }
+    if (!id) { setSession(undefined); setMsgs([]); setInput(''); inputRef.current?.focus({ preventScroll: true }); return; }
     const s = await api(`/api/chat/sessions/${id}`);
     setSession(id);
     setMsgs(s.ui.map((m: any) => (m.role === 'user' ? m : { ...m, tools: m.tools ?? [] })));
@@ -135,13 +148,16 @@ export default function Genie() {
     <div className="genie">
       <header className="g-top">
         <Link to="/" aria-label="Twiggy home"><Logo sub="genie" /></Link>
+        <button className="g-new" onClick={() => openSession('')} disabled={empty || busy} aria-label="New conversation" title="New conversation">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </button>
         <select className="g-sessions" value={session ?? ''} onChange={(e) => openSession(e.target.value)} aria-label="Conversations">
           <option value="">New conversation</option>
           {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
         {me && (
           <button className="g-profile" onClick={() => setDrawer('profile')} aria-label="Edit profile">
-            <span className="vmark" aria-hidden="true" />
+            <span className={`vmark ${me.diet === 'nonveg' ? 'nonveg' : me.diet === 'eggetarian' ? 'egg' : ''}`} aria-hidden="true" />
             <span>{DIET_LABEL[me.diet]}</span>
             {me.allergens.length > 0 && <span className="g-no">no {me.allergens.map(allergenLabel).join(', ')}</span>}
             <span className="g-dim">{inr(me.budget_rupees)} · {me.city}</span>
@@ -159,15 +175,15 @@ export default function Genie() {
             {empty ? (
               <div className="g-hello">
                 <h1>{greeting(chips?.slot)}{me?.name && me.name !== 'Guest' && me.name !== 'Twiggy user' ? `, ${me.name.split(' ')[0]}` : ''}.</h1>
-                <p>Tell Genie what you feel like, in English or Hinglish. It searches open kitchens near you, fills the cart, and shows you the bill before anything is ordered.</p>
-                {chips?.weather && <p className="g-weather">It’s {chips.weather.temp_c}°C and {chips.weather.label} in {me?.city}.</p>}
+                <p>Say what you feel like, in English or Hinglish. You’ll see the bill before anything is ordered.{chips?.weather && ` It’s ${chips.weather.temp_c}°C and ${chips.weather.label} in ${me?.city}.`}</p>
+                <CuisineRow diet={me?.diet} allergens={me?.allergens} onPick={(c) => send(cuisineAsk(c))} />
                 <div className="g-chips">
                   {(chips?.chips ?? ['Something spicy under ₹300 that arrives in 30 minutes', 'A light South Indian breakfast', 'kuch teekha chahiye, 300 ke andar']).map((c) => (
                     <button key={c} onClick={() => send(c)}>{c}</button>
                   ))}
                 </div>
               </div>
-            ) : msgs.map((m, i) => <Message key={i} m={m} onAsk={send} busy={busy} last={i === msgs.length - 1} />)}
+            ) : msgs.map((m, i) => <Message key={i} m={m} onAsk={send} busy={busy} last={i === msgs.length - 1} retry={lastAsk(msgs, i)} placed={orderedAfter(msgs, i)} cart={cart} onCart={setCart} />)}
           </div>
 
           {voice.error && <p className="g-voice-error" role="alert">{voice.error}</p>}
@@ -178,31 +194,35 @@ export default function Genie() {
               </button>
             )}
             <label className="sr-only" htmlFor="g-input">Message Genie</label>
-            <input id="g-input" value={voice.listening ? voice.interim || input : input} onChange={(e) => setInput(e.target.value)}
-              placeholder={voice.transcribing ? 'Writing that down…' : voice.listening ? 'Listening… tap the mic when done' : 'What are you hungry for?'} autoComplete="off" maxLength={1000} />
+            <input id="g-input" ref={inputRef} value={voice.listening ? voice.interim || input : input} onChange={(e) => setInput(e.target.value)}
+              placeholder={voice.transcribing ? 'Writing that down…' : voice.listening ? 'Listening… tap the mic when done' : 'What’ll it be?'} autoComplete="off" maxLength={1000} />
             <button type="button" className={`g-icon ${speak ? 'on' : ''}`} onClick={() => { setSpeak(!speak); if (speak) speechSynthesis.cancel(); }} aria-pressed={speak} aria-label="Read replies aloud">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>
             </button>
             {busy ? (
               <button type="button" className="btn small" onClick={() => abortRef.current?.abort()}>Stop</button>
             ) : (
-              <button className="btn haldi small" disabled={!input.trim()}>Send</button>
+              <button className="btn haldi small g-send" disabled={!input.trim()} aria-label="Send"><span>Send</span><svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true"><path d="M8.5 14.5v-12M3.5 7.5l5-5 5 5" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
             )}
           </form>
         </section>
 
+        {sheet && <div className="g-sheet-bg" onClick={() => setSheet(false)} aria-hidden="true" />}
         <div className={`g-side ${sheet ? 'open' : ''}`}>
           <button className="g-sheet-handle" onClick={() => setSheet(!sheet)} aria-expanded={sheet}>
             {cartCount ? `Cart · ${cartCount} item${cartCount === 1 ? '' : 's'} · ${inr(cart.total_rupees)}` : order ? `Order ${order.order_id} · ${order.status.replace(/_/g, ' ').toLowerCase()}` : 'Cart and checks'}
+            <svg width="14" height="9" viewBox="0 0 14 9" aria-hidden="true"><path d="M2 7l5-5 5 5" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           <CartPanel cart={cart} order={order} guards={guards} onCart={setCart} onAsk={(t) => { setSheet(false); send(t); }} />
         </div>
       </main>
 
-      {drawer && me && <Drawer kind={drawer} me={me} onClose={() => setDrawer(null)} onSaved={(u) => { setMe(u); setDrawer(null); }} />}
+      {drawer && me && <Drawer kind={drawer} me={me} onClose={() => setDrawer(null)} onConnect={() => setDrawer('connect')} onLogout={logout} onSaved={(u) => { setMe(u); setDrawer(null); }} />}
     </div>
   );
 }
+
+const cuisineAsk = (c: string) => `What ${c} dishes can I get?`;
 
 // The only markdown Genie's models use is **bold**.
 function Rich({ text }: { text: string }) {
@@ -217,14 +237,39 @@ function greeting(slot?: string) {
   return 'Good evening';
 }
 
-function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void; busy: boolean; last: boolean }) {
+// The user's words that led to message i, for "Try again".
+function lastAsk(msgs: Msg[], i: number) {
+  for (let j = i - 1; j >= 0; j--) { const m = msgs[j]; if (m.role === 'user') return m.text; }
+  return '';
+}
+// A preview is stamped once a later turn placed it, before any newer preview.
+function orderedAfter(msgs: Msg[], i: number): string | undefined {
+  for (const m of msgs.slice(i + 1)) {
+    if (m.role !== 'assistant') continue;
+    const t = m.tools.find((x) => x.name === 'place_order' && x.ok);
+    if (t) return t.output?.order_id ?? 'ORDERED';
+    if (m.preview) return undefined;
+  }
+  return undefined;
+}
+
+// "(My language model is at its limit…)" is a status note, not part of the reply.
+function splitNote(text: string): [string, string] {
+  const i = text.indexOf('(My language model');
+  return i < 0 ? [text, ''] : [text.slice(0, i).trim(), text.slice(i).replace(/^\(|\)\s*$/g, '').trim()];
+}
+
+function Message({ m, onAsk, busy, last, retry, placed, cart, onCart }: { m: Msg; onAsk: (t: string) => void; busy: boolean; last: boolean; retry: string; placed?: string; cart: any; onCart: (c: any) => void }) {
   if (m.role === 'user') return <div className="msg user"><p>{m.text}</p></div>;
   if (m.role === 'event') return <div className="msg event"><span className="ev-dot" aria-hidden="true" />{m.text}</div>;
   const p = m.preview;
+  const [body, note] = splitNote(m.text);
+  const picks = m.live ? [] : picksFrom(m.tools, p?.summary.items);
   return (
     <div className="msg bot">
       <Trace tools={m.tools} />
-      {(m.text || m.live) && <p className={m.live && !m.text ? 'thinking' : ''}>{m.text ? <Rich text={m.text} /> : m.tools.length ? '' : 'Thinking'}{m.live && <span className="caret" aria-hidden="true" />}</p>}
+      {body ? <p><Rich text={body} />{m.live && <span className="caret" aria-hidden="true" />}</p>
+        : m.live && <p className="thinking" role="status"><Steam />{m.tools.length ? 'Checking it over' : 'Reading your order'}</p>}
       {p && (
         <div className="receipt preview">
           <div className="rc-head"><b>PLEASE CONFIRM</b><span className="rc-dim">{p.summary.restaurant?.name} · {p.summary.eta_min} min</span></div>
@@ -232,6 +277,8 @@ function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void;
           <div className="rc-rule" />
           <div className="rc-row rc-total"><span>Total</span><span>{inr(p.summary.total_rupees)}</span></div>
           <div className="rc-row rc-dim"><span>To</span><span>{p.deliver_to}</span></div>
+          {last && !busy && p.expires_at && <div className="rc-row rc-dim"><span>Confirm by</span><span>{new Date(p.expires_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></div>}
+          {placed && <div className="pv-placed"><span className="stamp thunk">ORDERED {placed}</span></div>}
           {p.requires_acknowledgement?.length > 0 && <p className="pv-ack"><span className="stamp wait">ASKS TWICE</span> Above ₹2,000 or over budget, so Genie will check the amount once more.</p>}
           {last && !busy && (
             <div className="pv-actions">
@@ -241,15 +288,24 @@ function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void;
           )}
         </div>
       )}
-      {m.error && <p className="msg-error" role="alert">{m.error}</p>}
+      {picks.length > 0 && <DishPicks picks={picks} also={!!p} cart={cart} onCart={onCart} />}
+      {m.error && <div className="msg-error" role="alert"><span>{m.error}</span>{last && !busy && retry && <button className="btn ghost small" onClick={() => onAsk(retry)}>Try again</button>}</div>}
+      {note && <p className="msg-note">{note}</p>}
       {m.usage && <div className="usage">{m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? '' : 's'} · {(m.usage.ms / 1000).toFixed(1)} s · {['code', 'basic'].includes(m.usage.model) ? 'no model used' : `$${m.usage.cost_usd.toFixed(4)}`}</div>}
     </div>
   );
 }
 
-function Drawer({ kind, me, onClose, onSaved }: { kind: 'profile' | 'connect'; me: Profile; onClose: () => void; onSaved: (u: Profile) => void }) {
+function Steam() {
+  return <svg className="steam" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path className="s" d="M9 11c-2-2 2-3.5 0-6M13 11c-2-2 2-3.5 0-6M17 11c-2-2 2-3.5 0-6" /><path className="b" d="M3 14h20a10 8.5 0 0 1-20 0Z" /></svg>;
+}
+
+function Drawer({ kind, me, onClose, onSaved, onConnect, onLogout }: { kind: 'profile' | 'connect'; me: Profile; onClose: () => void; onConnect: () => void; onLogout: () => void; onSaved: (u: Profile) => void }) {
   const [draft, setDraft] = useState<ProfileDraft>({ diet: me.diet, allergens: me.allergens, city: me.city, budget: me.budget_rupees, address: me.address, name: me.name });
   const [token, setToken] = useState('');
+  const [copied, setCopied] = useState(false);
+  const xRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const back = document.activeElement as HTMLElement | null; xRef.current?.focus({ preventScroll: true }); return () => back?.focus?.({ preventScroll: true }); }, []);
   const [err, setErr] = useState('');
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
 
@@ -260,7 +316,7 @@ function Drawer({ kind, me, onClose, onSaved }: { kind: 'profile' | 'connect'; m
   return (
     <div className="drawer-bg" onClick={onClose}>
       <div className="drawer" role="dialog" aria-modal="true" aria-label={kind === 'profile' ? 'Your profile' : 'Use Twiggy in Claude'} onClick={(e) => e.stopPropagation()}>
-        <button className="drawer-x" onClick={onClose} aria-label="Close">×</button>
+        <button ref={xRef} className="drawer-x" onClick={onClose} aria-label="Close">×</button>
         {kind === 'profile' ? (
           <>
             <h2>Your profile</h2>
@@ -268,12 +324,16 @@ function Drawer({ kind, me, onClose, onSaved }: { kind: 'profile' | 'connect'; m
             <ProfileFields value={draft} onChange={setDraft} withAddress />
             {err && <p className="form-error">{err}</p>}
             <button className="btn" onClick={save}>Save profile</button>
+            <div className="drawer-more">
+              <button className="btn ghost small" onClick={onConnect}>Use in Claude</button>
+              <button className="btn ghost small" onClick={onLogout}>Sign out</button>
+            </div>
           </>
         ) : (
           <>
             <h2>Use Twiggy in Claude or ChatGPT</h2>
             <p className="g-dim">Your assistant orders as you, with the same diet, allergy and budget checks. The token lasts 30 days.</p>
-            {token ? <pre className="code light"><code>{token}</code></pre> : <button className="btn" onClick={async () => setToken((await api('/api/me/mcp-token', { method: 'POST' })).token)}>Create a token</button>}
+            {token ? <><pre className="code light"><code>{token}</code></pre><button className="btn small" style={{ justifySelf: 'start' }} onClick={() => { navigator.clipboard.writeText(token); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? 'Copied' : 'Copy token'}</button></> : <button className="btn" onClick={async () => setToken((await api('/api/me/mcp-token', { method: 'POST' })).token)}>Create a token</button>}
             <p className="g-dim">Endpoint <code>{origin}/mcp</code> (Streamable HTTP, header <code>Authorization: Bearer &lt;token&gt;</code>).</p>
           </>
         )}

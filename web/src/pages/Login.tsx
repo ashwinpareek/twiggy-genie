@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { Logo } from '../components/Logo';
 import { ProfileFields, type ProfileDraft } from '../components/ProfileFields';
+import { TableArt } from '../components/TableArt';
 import './forms.css';
 
 export default function Login() {
@@ -27,8 +28,9 @@ export default function Login() {
   }
 
   return (
-    <div className="auth">
-      <Link to="/" className="auth-logo"><Logo sub="genie" /></Link>
+    <div className="auth split">
+      <Link to="/" className="auth-logo" aria-label="Twiggy home"><Logo sub="genie" /></Link>
+      <TableArt>Every dish is checked against your diet and allergies before it reaches your cart.</TableArt>
       <form className="auth-card" onSubmit={submit}>
         <h1>{mode === 'in' ? 'Welcome back.' : 'Set up your table.'}</h1>
         <p className="auth-sub">{mode === 'in' ? 'Sign in to pick up your chats, cart and orders.' : 'Your diet and allergies are enforced on every order, by Genie and by any assistant you connect.'}</p>

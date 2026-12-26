@@ -144,5 +144,5 @@ Data: the official dataset (v1) is in `data/`, unmodified. The server loads it o
 |---|---|
 | Planning | Asked Claude, ChatGPT, Gemini, DeepSeek and Grok how to approach the brief and compared their answers |
 | Code | Claude wrote the backend, MCP server, agent, web app, tests and eval runner in a chat session, from the brief and my direction on scope and design |
-| UI | Claude designed it; the footer wordmark is adapted from my own motion library |
+| UI | Claude designed it, after critiques from ChatGPT, DeepSeek and Grok (Gemini declined to answer); the dish drawings are original SVG written by Claude in `web/src/components/DishArt.tsx`, because the dataset has no photos; the footer wordmark is adapted from my own motion library |
 | Docs | Drafted by Claude |

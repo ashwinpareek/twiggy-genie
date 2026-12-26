@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { HeroDemo } from '../components/HeroDemo';
 import { Wordmark } from '../components/Wordmark';
+import { DishArt } from '../components/DishArt';
+import { CuisineRow } from '../components/CuisineRow';
 import { api } from '../api';
 import './landing.css';
 
@@ -43,10 +45,11 @@ export default function Landing() {
     api('/api/public/evals').then(setEvals).catch(() => {});
   }, []);
 
-  async function tryAsGuest() {
-    if (signedIn) return nav('/genie');
+  async function tryAsGuest(cuisine?: string) {
+    const go = () => nav('/genie', { state: cuisine ? { cuisine } : null });
+    if (signedIn) return go();
     setBusy(true);
-    try { await api('/api/auth/demo', { method: 'POST', json: {} }); nav('/genie'); }
+    try { await api('/api/auth/demo', { method: 'POST', json: {} }); go(); }
     finally { setBusy(false); }
   }
 
@@ -83,12 +86,24 @@ export default function Landing() {
             Twiggy’s server on every step, so no prompt or menu text can talk its way past them.
           </p>
           <div className="lp-ctas">
-            <button className="btn haldi" onClick={tryAsGuest} disabled={busy}>{signedIn ? 'Open Genie' : busy ? 'Setting up…' : 'Try Genie as a guest'}</button>
+            <button className="btn haldi" onClick={() => tryAsGuest()} disabled={busy}>{signedIn ? 'Open Genie' : busy ? 'Setting up…' : 'Try Genie as a guest'}</button>
             <a className="btn ghost" href="#connect">Connect your assistant</a>
           </div>
           <p className="lp-fine">Guest accounts start as vegetarian, allergic to peanuts, ₹600 budget, in Bengaluru. Change any of it in your profile.</p>
         </div>
-        <HeroDemo />
+        <div className="lp-stage">
+          <DishArt name="Mysore Masala Dosa" size={250} className="lp-plate a" />
+          <DishArt name="Paneer Butter Masala" size={170} className="lp-plate b" />
+          <HeroDemo />
+        </div>
+      </section>
+
+      <section className="lp-menu" aria-labelledby="menu-h">
+        <div className="lp-menu-head">
+          <h2 id="menu-h">120 kitchens, 3,000 dishes, six cities.</h2>
+          <p>{signedIn ? 'Pick a cuisine to ask Genie.' : 'Pick a cuisine to ask Genie as a guest.'}</p>
+        </div>
+        <CuisineRow counts onPick={tryAsGuest} />
       </section>
 
       <section className="lp-rules" id="rules">
@@ -144,6 +159,14 @@ export default function Landing() {
         <div className="lp-sec-head">
           <h2>Measured, misses included.</h2>
           <p>The eval script plays the user through the official sample intents and a multi-turn set, end to end, then checks every cart and order against the raw dataset.</p>
+          {evals?.missed?.length > 0 && (
+            <div className="missed">
+              <h3>What it missed</h3>
+              <ul>{evals.missed.map((x: any) => (
+                <li key={x.text}><span className="stamp wait">{x.violations ? 'BROKE A RULE' : 'NO ORDER'}</span><div><b>“{x.text}”</b><span>{x.last_reply_asked && !x.violations ? 'Asked for one more yes instead of finishing the order. Nothing unsafe was added.' : x.misses.join(', ')}</span></div></li>
+              ))}</ul>
+            </div>
+          )}
         </div>
         <EvalBoard data={evals} />
       </section>

@@ -28,3 +28,26 @@
 .chips label { position: relative; padding: 6px 11px; border-radius: 999px; font-size: .88rem; cursor: pointer; border: 1.5px solid var(--steel-3); background: #fff; transition: all .2s; text-transform: capitalize; }
 .chips label.on { background: var(--chilli); border-color: var(--chilli); color: #fff; }
 .chips label.on::before { content: 'no '; }
+
+/* sign in / sign up: a laid table beside the form */
+.auth.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; place-items: stretch; }
+.auth.split .auth-card { place-self: center; margin: 80px 20px 48px; }
+.auth-art { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--leaf); color: var(--paper); display: flex; align-items: flex-end; padding: 0 clamp(24px, 4vw, 60px) clamp(28px, 6vh, 60px); }
+.auth-art p { position: relative; margin: 0; max-width: 21em; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.25; letter-spacing: -.015em; }
+.table-top .dish-art { position: absolute; width: var(--d); height: var(--d); left: var(--x); top: var(--y); filter: drop-shadow(0 14px 16px rgba(0,0,0,.35)); }
+.table-top { position: absolute; inset: 0; --u: min(1vw, 1.55svh); }
+.table-top .dish-art:nth-child(1) { --d: calc(var(--u) * 25); --x: 27%; --y: 22%; }
+.table-top .dish-art:nth-child(2) { --d: calc(var(--u) * 17); --x: -6%; --y: 11%; }
+.table-top .dish-art:nth-child(3) { --d: calc(var(--u) * 13); --x: 38%; --y: -5%; }
+.table-top .dish-art:nth-child(4) { --d: calc(var(--u) * 17); --x: 76%; --y: 6%; }
+.table-top .dish-art:nth-child(5) { --d: calc(var(--u) * 15); --x: 81%; --y: 42%; }
+.table-top .dish-art:nth-child(6) { --d: calc(var(--u) * 10); --x: 67%; --y: 67%; }
+.table-top .dish-art:nth-child(7) { --d: calc(var(--u) * 14); --x: 0%; --y: 47%; }
+.auth.split .auth-logo { z-index: 3; color: var(--paper); }
+@media (max-width: 900px) {
+  .auth.split { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth-art { position: relative; height: 178px; } .auth-art p { display: none; }
+  .table-top { --u: 5.6px; }
+  .table-top .dish-art:nth-child(1) { --x: 34%; --y: 26%; } .table-top .dish-art:nth-child(7) { --x: 4%; --y: 62%; } .table-top .dish-art:nth-child(2) { --x: -8%; --y: 34%; --d: 84px; } .table-top .dish-art:nth-child(7) { --x: 14%; --y: 64%; } .table-top .dish-art:nth-child(3) { --x: 56%; --y: -14%; } .table-top .dish-art:nth-child(6) { --x: 72%; --y: 66%; }
+  .auth.split .auth-card { position: relative; z-index: 1; place-self: start center; margin: -26px 14px 36px; width: calc(100% - 28px); }
+}

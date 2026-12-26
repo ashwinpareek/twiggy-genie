@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, inr } from '../api';
+import { DishArt } from './DishArt';
 
 export type Cart = any;
 export type Order = any;
@@ -48,6 +49,9 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
       {order && order.status !== 'DELIVERED' && order.status !== 'CANCELLED' || (order && Date.now() - new Date(order.placed_at).getTime() < 30 * 60_000) ? (
         <section className="receipt track">
           <div className="rc-head"><b>ORDER {order.order_id}</b><span className="rc-dim">{order.restaurant}</span></div>
+          {order.items?.length > 0 && (
+            <ul className="track-items">{order.items.map((it: any) => <li key={it.dish_id}><DishArt name={it.name} size={34} /><span>{it.qty} × {it.name}</span></li>)}</ul>
+          )}
           {order.status === 'CANCELLED' ? (
             <span className="stamp no">CANCELLED</span>
           ) : (
@@ -60,7 +64,7 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
             </ol>
           )}
           <div className="rc-rule" />
-          <div className="rc-row"><span>Total paid</span><span>{inr(order.total_rupees)}</span></div>
+          <div className="rc-row"><span>Total</span><span>{inr(order.total_rupees)}</span></div>
           {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
             <div className="rc-row rc-dim"><span>Expected by</span><span>{new Date(order.estimated_delivery_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></div>
           )}
@@ -74,11 +78,12 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
           <span className="rc-dim">{cart?.restaurant ? [cart.restaurant.name, cart.restaurant.area].filter(Boolean).join(" · ") : 'nothing yet'}</span>
         </div>
         {!cart || cart.empty ? (
-          <p className="cart-empty rc-dim">Dishes Genie adds show up here, already checked against your diet and allergies.</p>
+          <div className="cart-empty rc-dim"><DishArt name="" size={92} /><p>Your plate is empty. Dishes land here only after they pass your diet and allergy checks.</p></div>
         ) : (
           <>
             {cart.items.map((it: any) => (
               <div className="cart-line printing" key={it.dish_id}>
+                <DishArt name={it.name} size={38} />
                 <span className="cl-name">{it.name}{it.added_by && <small className="rc-dim"> · {it.added_by}</small>}</span>
                 <span className="qty" role="group" aria-label={`Quantity of ${it.name}`}>
                   <button onClick={() => setQty(it.dish_id, it.qty - 1)} aria-label="One less">−</button>

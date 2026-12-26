@@ -37,9 +37,9 @@ export function createApp() {
   app.get('/api/public/evals', (_req, res) => {
     const f = join(process.env.EVAL_DIR ?? join(process.cwd(), '..', 'evals', 'results'), 'latest.json');
     if (!existsSync(f)) return res.status(404).json({ ok: false, error: { code: 'NOT_FOUND', message: 'No eval run yet.' } });
-    const { finished_at, summary } = JSON.parse(readFileSync(f, 'utf8'));
+    const { finished_at, summary, results = [] } = JSON.parse(readFileSync(f, 'utf8'));
     res.setHeader('Cache-Control', 'public, max-age=60');
-    res.json({ finished_at, summary });
+    res.json({ finished_at, summary, missed: results.filter((r: any) => !r.success).map((r: any) => ({ text: r.text, misses: r.misses, violations: r.violations.length, last_reply_asked: /place it\?|to your cart\?/i.test(r.transcript.at(-1)?.genie ?? '') })) });
   });
 
   // ---------- test token (contract used by the graders) ----------

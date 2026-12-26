@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, inr, ALLERGENS, DIETS, allergenLabel } from '../api';
 import { Logo } from '../components/Logo';
+import { TableArt } from '../components/TableArt';
+import { DishArt, Spice } from '../components/DishArt';
 import './forms.css';
 import './group.css';
 
@@ -32,7 +34,7 @@ export default function Group() {
   }
 
   if (error) return <div className="grp"><Link to="/"><Logo /></Link><h1>{error}</h1><p>Ask your friend for a fresh link.</p></div>;
-  if (!data) return <div className="grp" />;
+  if (!data) return <div className="grp" role="status"><Logo sub="group order" /><p className="g-dim" style={{ marginTop: 40 }}>Opening the menu…</p></div>;
   if (!me) return <Join host={data.host} restaurant={data.restaurant.name} onJoin={(p) => { localStorage.setItem('tw_friend', JSON.stringify(p)); setMe(p); }} />;
 
   return (
@@ -47,16 +49,19 @@ export default function Group() {
         <ul className="grp-menu">
           {data.dishes.map((d: any) => (
             <li key={d.id}>
-              <span className={`vmark ${d.diet}`} aria-label={d.diet} />
-              <div><b>{d.name}</b><span className="g-dim">{d.spice} · {d.allergens.length ? d.allergens.map(allergenLabel).join(', ') : 'no listed allergens'}</span></div>
-              <span>{inr(d.price_rupees)}</span>
-              <button className="btn small ghost" onClick={() => add(d)}>Add</button>
+              <DishArt name={d.name} size={58} />
+              <div className="gm-info">
+                <b><span className={`vmark ${d.diet}`} role="img" aria-label={d.diet} /> {d.name}</b>
+                <span className="g-dim"><Spice level={d.spice_level} /> <span>{d.prep_min} min</span> <span>{d.allergens.length ? `has ${d.allergens.map(allergenLabel).join(', ')}` : 'no listed allergens'}</span></span>
+              </div>
+              <span className="gm-price">{inr(d.price_rupees)}</span>
+              <button className="btn small ghost" onClick={() => add(d)} aria-label={`Add ${d.name}`}>Add</button>
             </li>
           ))}
         </ul>
         <aside className="receipt grp-cart">
           <div className="rc-head"><b>SHARED CART</b><span className="rc-dim">{data.restaurant.name}</span></div>
-          {data.cart.empty ? <p className="rc-dim">Nothing yet.</p> : data.cart.items.map((it: any) => (
+          {data.cart.empty ? <div className="cart-empty rc-dim"><DishArt name="" size={80} /><p>Nothing yet. Be the first to add a dish.</p></div> : data.cart.items.map((it: any) => (
             <div className="rc-row" key={it.dish_id}><span>{it.qty} × {it.name} <span className="rc-dim">{it.added_by ? `· ${it.added_by}` : `· ${data.host}`}</span></span><span>{inr(it.line_total_rupees)}</span></div>
           ))}
           {!data.cart.empty && <><div className="rc-rule" /><div className="rc-row rc-total"><span>Total</span><span>{inr(data.cart.total_rupees)}</span></div></>}
@@ -72,7 +77,9 @@ function Join({ host, restaurant, onJoin }: { host: string; restaurant: string; 
   const [diet, setDiet] = useState('veg');
   const [allergens, setAllergens] = useState<string[]>([]);
   return (
-    <div className="auth">
+    <div className="auth split">
+      <Link to="/" className="auth-logo" aria-label="Twiggy home"><Logo sub="group order" /></Link>
+      <TableArt>One cart for everyone. Each person’s dishes are checked against their own diet and allergies.</TableArt>
       <form className="auth-card" onSubmit={(e) => { e.preventDefault(); onJoin({ name, diet, allergens }); }}>
         <h1>{host} is ordering from {restaurant}.</h1>
         <p className="auth-sub">Add what you’d like. Tell us what you can’t eat and we’ll only show dishes that are safe for you.</p>
