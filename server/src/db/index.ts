@@ -1,3 +1,4 @@
+import '../env.js';
 import pg from 'pg';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,7 @@ import { dirname, join } from 'node:path';
 pg.types.setTypeParser(20, (v) => Number(v));
 
 export const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL ?? 'postgres://postgres@localhost/twiggy?host=/tmp/pg',
+  connectionString: process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/twiggy',
   max: Number(process.env.PG_POOL ?? 10),
   ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined,
 });
