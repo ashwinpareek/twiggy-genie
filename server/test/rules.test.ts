@@ -122,3 +122,9 @@ describe('basic mode parser', () => {
   it('reads Hinglish', () => expect(parseRequest('kuch teekha chahiye, 300 ke andar', words).filters).toEqual({ max_price: 300, min_spice: 3 }));
   it('knows when there is nothing to go on', () => expect(parseRequest('something nice', words).signal).toBe(false));
 });
+
+describe('looking is not ordering', async () => {
+  const { isBrowsing } = await import('../src/agent/gate.js');
+  it.each(['Veg Manchurian options.', 'What Street Food dishes can I get?', 'show me desserts', 'menu dikhao', 'any biryani under 300?', 'which kitchens are open?'])('browsing: %s', (m) => expect(isBrowsing(m)).toBe(true));
+  it.each(['order something spicy under 300', 'something spicy under ₹300 that arrives in 30 minutes', 'get me a light jain lunch', 'kuch teekha chahiye, 300 ke andar', 'You pick the best option for me and show me the preview.', 'add veg manchurian', 'yes, place it', 'Preview my order'])('ordering: %s', (m) => expect(isBrowsing(m)).toBe(false));
+});

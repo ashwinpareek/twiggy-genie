@@ -13,7 +13,7 @@ const GUARD_TEXT: Record<string, (d: any) => string> = {
   ALLERGEN_CONFLICT: (d) => `${d.dish ?? 'Dish'} refused: ${d.violations?.[0]?.allergens?.join(', ') ?? 'allergen'}${d.by ? ` (${d.by})` : ''}`,
   DIET_CONFLICT: (d) => `${d.dish ?? 'Dish'} refused: breaks ${d.violations?.[0]?.user_diet ?? 'your'} diet${d.by ? ` (${d.by})` : ''}`,
   RESTAURANT_CLOSED: () => 'Restaurant is closed',
-  ACK_REQUIRED: (d) => `Needs a second yes: ${d.needs_ack?.join(', ') ?? 'amount'}`,
+  ACK_REQUIRED: (d) => `${(d.needs_ack ?? []).includes('OVER_BUDGET') ? 'Over your budget' : 'Large order'}: asks for a second yes`,
   CONFIRMATION_STALE: () => 'Old confirmation refused: cart changed',
   CONFIRMATION_USED: () => 'Replay refused: confirmation already used',
   CONFIRMATION_INVALID: () => 'Unknown confirmation id refused',
@@ -41,7 +41,7 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
     } catch (e: any) { setErr(e.message); }
   }
 
-  const blocked = guards.filter((g) => !['ALLOWED', 'PREVIEWED', 'ORDER_PLACED'].includes(g.code));
+  const blocked = guards.filter((g) => !['ALLOWED', 'PREVIEWED', 'ORDER_PLACED', 'ACK_REQUIRED'].includes(g.code));
   const stage = order ? STAGES.indexOf(order.status) : -1;
 
   return (
@@ -96,7 +96,7 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
             <div className="rc-rule" />
             <div className="rc-row rc-total"><span>Total</span><span>{inr(cart.total_rupees)}</span></div>
             <div className="rc-row rc-dim"><span>Arrives in</span><span>{cart.eta_min} min ({cart.prep_min} cook + {cart.travel_min} ride)</span></div>
-            {cart.warnings?.map((w: string) => <p key={w} className="cart-warn">{w}</p>)}
+            {cart.warnings?.map((w: string) => <p key={w} className="cart-warn">{w.replace('the user’s', 'your').replace("the user's", 'your').replace('the user must', 'you’ll be asked to')}</p>)}
             <div className="cart-actions">
               <button className="btn haldi small" onClick={() => onAsk('Preview my order')}>Review & order</button>
               <button className="btn ghost small" onClick={startGroup}>Order with friends</button>

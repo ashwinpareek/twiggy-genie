@@ -26,8 +26,8 @@
 .g-table h1, .g-table p { position: relative; }
 .g-spread { position: absolute; inset: 0; z-index: -1; }
 .g-spread .dish-art { position: absolute; }
-.g-spread .q1 { right: -52px; top: 50%; margin-top: -150px; }
-.g-spread .q2 { right: 214px; top: -70px; --n: 1; --fy: -50px; }
+.g-spread .q1 { position: absolute; width: 330px; height: auto; right: -56px; top: 50%; translate: 0 -48%; }
+.g-spread .q2 { width: 128px; height: 128px; right: 268px; top: -58px; --n: 1; --fy: -50px; }
 .g-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .g-chips button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px; padding: 9px 15px; font-size: .95rem; text-align: left; transition: border-color .2s, transform .25s var(--ease-spring); }
 .g-chips button:hover { border-color: var(--leaf); transform: translateY(-1px); }
@@ -142,10 +142,9 @@
 /* ---------- dish cards from a search ---------- */
 .picks { width: 100%; min-width: 0; margin-top: 6px; }
 .picks h3 { margin: 0 0 10px; font-size: .95rem; color: var(--leaf); }
-.picks ul { list-style: none; margin: 0 -8px; padding: 54px 8px 14px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--steel-3) transparent; }
-.picks h3 + ul { margin-top: -10px; }
-.pick { flex: 0 0 178px; scroll-snap-align: start; scroll-margin-left: 8px; display: flex; flex-direction: column; gap: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 0 14px 14px; }
-.pick .dish-art { margin: -48px 0 5px -4px; }
+.picks ul { list-style: none; margin: 0 -8px; padding: 2px 8px 14px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--steel-3) transparent; }
+.pick { overflow: hidden; flex: 0 0 186px; scroll-snap-align: start; scroll-margin-left: 8px; display: flex; flex-direction: column; gap: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 0 14px 12px; }
+.pick .dish-art { width: calc(100% + 28px); height: 124px; margin: 0 -14px 7px; border: 0; border-radius: 0; filter: none; background: var(--steel-2); }
 .pick b { display: flex; gap: 7px; align-items: baseline; font-size: .97rem; line-height: 1.22; letter-spacing: -.01em; }
 .pick .vmark { translate: 0 1.5px; }
 .pk-place { font-size: .84rem; color: var(--muted); }
@@ -153,6 +152,16 @@
 .pk-buy { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; }
 .pk-buy strong { font-size: 1.05rem; color: var(--leaf); }
 .pk-buy .btn { white-space: nowrap; }
+.same { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: var(--paper); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.same > .dish-art { width: 100%; height: 100%; min-height: 200px; border: 0; border-radius: 0; filter: none; }
+.picks .same ul { display: block; margin: 0; padding: 4px 16px; }
+.same li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); min-height: 58px; }
+.same li:last-child { border: 0; }
+.same li > div { display: grid; gap: 1px; }
+.same b { font-size: .97rem; line-height: 1.25; }
+.same b small { font-weight: 400; font-size: .84rem; color: var(--muted); margin-left: 6px; }
+.same strong { color: var(--leaf); }
+@media (max-width: 620px) { .same { grid-template-columns: 1fr; } .same > .dish-art { height: 130px; min-height: 0; } }
 .pk-swap { font-size: .88rem; color: #7a5600; }
 .pv-placed { display: flex; justify-content: center; padding-top: 12px; }
 .track-items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
@@ -184,7 +193,7 @@
   .g-send span { display: none; } .g-send svg { display: block; }
   .g-table { padding: 22px 18px; border-radius: 22px; }
   .g-table p { max-width: 62%; font-size: .96rem; line-height: 1.4; }
-  .g-spread .q1 { width: 190px; height: 190px; right: -76px; margin-top: -80px; } .g-spread .q2 { display: none; }
+  .g-spread .q1 { width: 214px; right: -98px; } .g-spread .q2 { display: none; }
   .g-hello .cuisines { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
   .g-hello .cuisines .dish-art { width: 66px; height: 66px; }
   .g-hello .cuisines b { font-size: .78rem; }

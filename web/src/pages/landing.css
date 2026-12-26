@@ -25,7 +25,8 @@
 .lp-fine { font-size: 0.88rem; color: #b5cbb5; margin: 18px 0 0; max-width: 30em; }
 .lp-spread { position: absolute; inset: 0; z-index: -1; --d: clamp(380px, min(41vw, 76svh), 640px); }
 .lp-spread .dish-art { position: absolute; height: auto; }
-.lp-spread .p1 { width: var(--d); right: calc(var(--d) * -.19); top: 50%; margin-top: calc(var(--d) * -.5); }
+.lp-spread .thali { position: absolute; height: auto; }
+.lp-spread .p1 { width: calc(var(--d) * 1.22); right: calc(var(--d) * -.24); top: 50%; translate: 0 -50%; }
 .lp-spread .p2 { width: calc(var(--d) * .3); right: 49.5%; top: calc(var(--d) * -.14); --fy: -60px; --n: 1; }
 .lp-spread .p3 { width: calc(var(--d) * .27); right: 49.5%; bottom: calc(var(--d) * -.1); --fy: 60px; --n: 2; }
 
@@ -52,7 +53,7 @@
   .lp-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 34px var(--pad) 44px; gap: 34px; }
   .lp-hero h1 { font-size: clamp(46px, 9vw, 84px); }
   .lp-spread { --d: min(86vw, 440px); }
-  .lp-spread .p1 { top: auto; bottom: 26px; margin: 0; right: calc(var(--d) * -.46); }
+  .lp-spread .p1 { top: auto; bottom: 30px; translate: none; right: calc(var(--d) * -.62); }
   .lp-spread .p2 { display: none; }
   .lp-spread .p3 { display: none; }
   .hero-demo { width: min(86%, 340px); margin: 0; }

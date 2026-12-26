@@ -1,7 +1,7 @@
-// Dish drawings. The dataset has no photos, so every dish name maps to one of
-// ~30 small top-down plates drawn here in SVG. The mapping is by name, never
+// Dish pictures: a photo when there is one, otherwise a drawing. Every dish name maps
+// to one of ~30 small top-down plates drawn here in SVG. The mapping is by name, never
 // random: a dish we don't recognise gets a plain covered plate, not a wrong one.
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 
 const RIM = '#b7c0b8', STEEL = '#f3f5f1', WELL = '#d5dcd4', EDGE = '#a9b3ab';
 const LEAF = '#2f7a4c', LEAF_D = '#1f5a37', CHILLI = '#cf3a22', LEMON = '#f2c230', CREAM = '#fdf6e6', CHAR = '#8a5a2b';
@@ -196,9 +196,21 @@ const RULES: [RegExp, string][] = [
 ];
 export const artFor = (name: string) => RULES.find(([re]) => re.test(name))?.[1] ?? 'plate';
 
+// Real photos (Wikimedia Commons, credited on /photo-credits.html), one per dish in
+// the dataset. The drawings above stay as the fallback for a name without a photo.
+const PHOTOS = new Set(['aloo-paratha', 'bhel-puri', 'butter-chicken', 'chettinad-chicken', 'chicken-kathi-roll', 'chilli-paneer', 'chocolate-brownie', 'chole-bhature', 'crab-masala', 'dabeli', 'dal-makhani', 'egg-biryani', 'egg-fried-rice', 'fish-fry', 'fruit-custard', 'grilled-chicken-bowl', 'gulab-jamun', 'hyderabadi-chicken-biryani', 'idli-sambar', 'jeera-rice', 'kadai-paneer', 'kung-pao-chicken', 'lemon-rice', 'masala-dosa', 'medu-vada', 'millet-khichdi', 'mutton-biryani', 'mysore-masala-dosa', 'paneer-biryani', 'paneer-butter-masala', 'paneer-tikka-salad', 'pani-puri', 'pav-bhaji', 'peanut-chikki', 'prawn-curry', 'quinoa-salad', 'rasmalai', 'rava-upma', 'rogan-josh', 'schezwan-fried-rice', 'sprouts-chaat', 'vada-pav', 'veg-dum-biryani', 'veg-hakka-noodles', 'veg-manchurian', 'veg-thali']);
+export const baseName = (name: string) => name.replace(/ \((Regular|Large|Special|Combo)\)$/, '');
+const slugOf = (name: string) => baseName(name).toLowerCase().replace(/[^a-z]+/g, '-');
+
 export const DishArt = memo(function DishArt({ name, size = 56, className = '' }: { name: string; size?: number; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  const slug = slugOf(name);
+  if (PHOTOS.has(slug) && !broken) return <img className={`dish-art photo ${className}`} src={`/dishes/${slug}.webp`} width={size} height={size} alt="" decoding="async" onError={() => setBroken(true)} />;
   return <svg className={`dish-art ${className}`} width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">{ART[artFor(name)]()}</svg>;
 });
+
+// The thali cut out of its photo, for the green table.
+export const Thali = ({ className = '' }: { className?: string }) => <img className={`thali ${className}`} src="/dishes/thali-cut.webp" width={950} height={744} alt="" />;
 
 // Spice 0–5, printed as chillies the way Indian menus do.
 export function Spice({ level }: { level: number }) {

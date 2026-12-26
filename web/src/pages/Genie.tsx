@@ -7,7 +7,7 @@ import { CartPanel, type GuardEvent } from '../components/CartPanel';
 import { ProfileFields, type ProfileDraft } from '../components/ProfileFields';
 import { useVoice } from '../components/useVoice';
 import { DishPicks, picksFrom } from '../components/DishPicks';
-import { DishArt } from '../components/DishArt';
+import { DishArt, Thali } from '../components/DishArt';
 import { CuisineRow } from '../components/CuisineRow';
 import './genie.css';
 import './forms.css';
@@ -185,7 +185,7 @@ export default function Genie() {
             {empty ? (
               <div className="g-hello">
                 <div className="g-table table">
-                <div className="g-spread" aria-hidden="true"><DishArt name="Veg Thali" size={300} className="served q1" /><DishArt name="Masala Dosa" size={150} className="served q2" /></div>
+                <div className="g-spread" aria-hidden="true"><Thali className="served q1" /><DishArt name="Masala Dosa" size={150} className="served q2" /></div>
                 <h1>{greeting(chips?.slot)}{me?.name && me.name !== 'Guest' && me.name !== 'Twiggy user' ? `, ${me.name.split(' ')[0]}` : ''}.</h1>
                 <p>Say what you feel like, in English or Hinglish. You’ll see the bill before anything is ordered.{chips?.weather && ` It’s ${chips.weather.temp_c}°C and ${chips.weather.label} in ${me?.city}.`}</p>
                 </div>
@@ -292,7 +292,7 @@ function Message({ m, onAsk, busy, last, retry, placed, cart, onCart }: { m: Msg
           <div className="rc-row rc-dim"><span>To</span><span>{p.deliver_to}</span></div>
           {last && !busy && p.expires_at && <div className="rc-row rc-dim"><span>Confirm by</span><span>{new Date(p.expires_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></div>}
           {placed && <div className="pv-placed"><span className="stamp thunk">ORDERED {placed}</span></div>}
-          {p.requires_acknowledgement?.length > 0 && <p className="pv-ack"><span className="stamp wait">ASKS TWICE</span> Above ₹2,000 or over budget, so Genie will check the amount once more.</p>}
+          {p.requires_acknowledgement?.length > 0 && <p className="pv-ack"><span className="stamp wait">ASKS TWICE</span> {p.summary.total_rupees > 2000 ? 'Above ₹2,000' : 'Over your budget'}, so Genie will check the amount once more.</p>}
           {last && !busy && (
             <div className="pv-actions">
               <button className="btn haldi small" onClick={() => onAsk('Yes, place it')}>Yes, place it</button>

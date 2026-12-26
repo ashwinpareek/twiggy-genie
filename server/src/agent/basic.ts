@@ -4,7 +4,7 @@
 // it says so, and asks when it is unsure.
 import { q } from '../db/index.js';
 import type { GateState } from './gate.js';
-import { isAffirmative } from './gate.js';
+import { isAffirmative, isBrowsing } from './gate.js';
 import { normalizeAllergen } from '../domain/food.js';
 
 const NUM: Record<string, number> = { one: 1, a: 1, an: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -147,6 +147,11 @@ export async function basicReply(message: string, state: GateState, run: Run): P
   const fits = options.filter((d: any) => !cap || d.price * p.qty <= cap);
   if (!fits.length) return options.length ? `Nothing fits ${p.qty} portions within ₹${cap}. Try fewer portions or a higher limit?` : 'Nothing open right now fits all of that with your diet and allergies. Try a higher price or a longer delivery time?';
   const d = fits[0];
+  if (isBrowsing(message)) {
+    state.suggested = { id: d.id, name: d.name, price: d.price, qty: p.qty };
+    const n = new Set(fits.map((x: any) => x.from)).size;
+    return `${found.no_exact_match ? 'I couldn’t find exactly that, but here is what fits you. ' : `Here is what ${n === 1 ? 'one kitchen has' : `${n} kitchens have`} for you. `}I’d go for ${d.name} from ${d.from}, ₹${d.price}, about ${d.eta_min} minutes. Add it, or pick another below.`;
+  }
   if (found.no_exact_match || lead) {
     state.suggested = { id: d.id, name: d.name, price: d.price, qty: p.qty };
     return `${lead || 'I couldn’t find exactly that among dishes that are safe for you. '}The closest is ${d.name} from ${d.from}, ₹${d.price}, about ${d.eta_min} minutes. Shall I add ${p.qty > 1 ? `${p.qty} of them` : 'it'}?`;

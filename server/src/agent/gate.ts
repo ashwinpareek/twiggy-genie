@@ -47,3 +47,12 @@ export function checkPlaceOrder(state: GateState, userMsg: string): GateResult {
 export function claimsOrderPlaced(text: string): boolean {
   return /\b(order|it)( for [^.!?\n]{0,80})?( is| has been|['’]s| was)( now| been| successfully)* (placed|confirmed|in\b|on its way)|\b(I['’]ve|I have|we['’]ve) (just )?(placed|ordered|confirmed)|\border ho gay[ai]\b/i.test(text);
 }
+
+// "Veg Manchurian options", "what biryanis can I get?", "menu dikhao": the user is
+// looking, not ordering. Such a turn shows dishes and must leave the cart alone.
+export function isBrowsing(msg: string): boolean {
+  const m = msg.toLowerCase();
+  if (/\b(order|add|buy|place|book|pick|choose|preview|checkout|cart|swap|replace|cancel|track|mangwa|mangao|manga ?do)\b/.test(m)) return false;
+  return /\b(options?|choices?|varieties|menu|list|browse|suggest(ions?)?|recommend(ations?)?|alternatives|dikhao|dikha ?do|kya kya|kya hai)\b/.test(m)
+    || /\bshow( me)?\b/.test(m) || /\b(what|which)\b.*\b(can i|do you|have|are|is|available|open|there|get)\b/.test(m) || /\b(any|do you have|is there|are there)\b.*\?/.test(m);
+}

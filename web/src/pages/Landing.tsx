@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { HeroDemo } from '../components/HeroDemo';
 import { Wordmark } from '../components/Wordmark';
-import { DishArt } from '../components/DishArt';
+import { DishArt, Thali } from '../components/DishArt';
 import { CuisineRow } from '../components/CuisineRow';
 import { api } from '../api';
 import './landing.css';
@@ -80,7 +80,7 @@ export default function Landing() {
 
       <section className="lp-hero table on-dark">
         <div className="lp-spread" aria-hidden="true">
-          <DishArt name="Veg Thali" size={500} className="served p1" />
+          <Thali className="served p1" />
           <DishArt name="Pani Puri" size={210} className="served p2" />
           <DishArt name="Gulab Jamun" size={150} className="served p3" />
         </div>
@@ -176,7 +176,7 @@ export default function Landing() {
         <Wordmark className="lp-wm" />
         <div className="lp-foot-bar">
           <span>Twiggy Genie, built for the AI Engineer build round, December 2026.</span>
-          <span><a href="https://github.com/ashwinpareek/twiggy-genie">Source on GitHub</a></span>
+          <span><a href="/photo-credits.html">Photo credits</a> &nbsp; <a href="https://github.com/ashwinpareek/twiggy-genie">Source on GitHub</a></span>
         </div>
       </footer>
     </div>

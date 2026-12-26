@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, inr } from '../api';
-import { DishArt, Spice } from './DishArt';
+import { DishArt, Spice, baseName } from './DishArt';
 import type { ToolRun } from './Trace';
 
 export type Pick = { id: string; name: string; diet: string; price: number; spice: number; eta?: number; rating?: number; place: string; placeId?: string };
@@ -39,24 +39,42 @@ export function DishPicks({ picks, also, cart, onCart }: { picks: Pick[]; also: 
     finally { setBusy(''); }
   }
 
+  const buy = (p: Pick) => (inCart.has(p.id) ? <span className="stamp">IN CART</span>
+    : <button className={`btn small ${swap === p.id ? 'haldi' : 'ghost'}`} disabled={busy === p.id} onClick={() => add(p)} aria-label={swap === p.id ? `Start a new cart with ${p.name}` : `Add ${p.name} from ${p.place}`}>{swap === p.id ? 'New cart?' : 'Add'}</button>);
+  const facts = (p: Pick) => <span className="pk-facts"><Spice level={p.spice} />{p.eta !== undefined && <span>{p.eta} min</span>}{p.rating ? <span aria-label={`Rated ${p.rating}`}>★ {p.rating}</span> : null}</span>;
+  // "Veg Manchurian options": one dish, several kitchens. One photo and a list, not the same card six times.
+  const same = picks.length > 1 && picks.every((p) => baseName(p.name) === baseName(picks[0].name));
+
   return (
     <div className="picks">
-      <h3>{also ? 'Also fits you' : 'These fit you'}</h3>
+      <h3>{same ? `${baseName(picks[0].name)}, ${picks.length} ways` : also ? 'Also fits you' : 'These fit you'}</h3>
+      {same ? (
+        <div className="same">
+          <DishArt name={picks[0].name} size={200} />
+          <ul>{picks.map((p) => (
+            <li key={p.id}>
+              <div><b>{p.place}<small>{p.name.match(/\((.*)\)$/)?.[1] ?? 'Standard'}</small></b>{facts(p)}</div>
+              <strong>{inr(p.price)}</strong>
+              {buy(p)}
+            </li>
+          ))}</ul>
+        </div>
+      ) : (
       <ul tabIndex={0} aria-label="Dishes that fit your profile">
         {picks.map((p) => (
           <li key={p.id} className="pick">
             <DishArt name={p.name} size={104} />
             <b><span className={`vmark ${p.diet}`} role="img" aria-label={p.diet} /><span>{p.name}</span></b>
             <span className="pk-place">{p.place}</span>
-            <span className="pk-facts"><Spice level={p.spice} />{p.eta !== undefined && <span>{p.eta} min</span>}{p.rating ? <span aria-label={`Rated ${p.rating}`}>★ {p.rating}</span> : null}</span>
+            {facts(p)}
             <span className="pk-buy">
               <strong>{inr(p.price)}</strong>
-              {inCart.has(p.id) ? <span className="stamp">IN CART</span>
-                : <button className={`btn small ${swap === p.id ? 'haldi' : 'ghost'}`} disabled={busy === p.id} onClick={() => add(p)} aria-label={swap === p.id ? `Start a new cart with ${p.name}` : `Add ${p.name}`}>{swap === p.id ? 'New cart?' : 'Add'}</button>}
+              {buy(p)}
             </span>
           </li>
         ))}
       </ul>
+      )}
       {swap && <p className="pk-swap" role="status">Your cart is from {cart?.restaurant?.name ?? 'another restaurant'}, and an order comes from one kitchen. Tap “New cart?” to replace it.</p>}
       {err && <p className="cart-warn" role="alert">{err}</p>}
     </div>
