@@ -45,7 +45,7 @@ curl -X POST https://server-production-2ac96c03.up.railway.app/api/eval/token \
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Open, in-range restaurants in the user's city with their best matching dishes. Filters: `query`, `dish_query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_min`, `min_spice`, `max_spice` (0–5), `exclude_allergens` (said in chat, not in the profile), `sort`. Unsafe dishes are already excluded. |
+| `search_restaurants` | Open, in-range restaurants in the user's city with their best matching dishes. Filters: `query`, `dish_query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_min`, `meal`, `min_spice`, `max_spice` (0–5), `exclude_allergens` (said in chat, not in the profile), `sort`. Unsafe dishes are already excluded. |
 | `get_menu` | One restaurant's menu, filtered to what the user can eat (`include_blocked` lists the rest with reasons). |
 | `add_to_cart` | Adds a dish. Refuses allergen and diet conflicts, closed restaurants, out-of-range restaurants, and a second restaurant without `replace_cart`. |
 | `view_cart` | Items, total, ETA, warnings. Menu prices are all-inclusive. |

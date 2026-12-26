@@ -116,7 +116,7 @@ async function runSearch(owner: User, f: SearchInput) {
   const maxSpice = f.max_spice;
 
   let hiddenBySafety = 0, closedSkipped = 0;
-  const results = [];
+  const results: { rel: number; r: RestaurantRow; e: ReturnType<typeof deliveryFor>; top: DishRow[]; cheapest: number }[] = [];
   for (const r of rs) {
     const d = deliveryFor(user, r);
     if (!d.deliverable) continue;
@@ -150,7 +150,7 @@ async function runSearch(owner: User, f: SearchInput) {
   }
 
   const sort = f.sort ?? (qWords.length || dWords.length ? 'relevance' : 'rating');
-  const full = (x: (typeof results)[number]) => (f.sort ? 0 : mealRank(x.top[0].name, f.meal)); // proper meals before snacks
+  const full = (x: { top: DishRow[] }) => (f.sort ? 0 : mealRank(x.top[0].name, f.meal)); // proper meals before snacks
   results.sort((a, b) => full(b) - full(a) || (
     sort === 'eta' ? a.e.eta_min - b.e.eta_min :
     sort === 'price' ? a.cheapest - b.cheapest :
