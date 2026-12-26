@@ -109,7 +109,7 @@ async function run(it: Intent) {
   } else if (x.refuse_or_alternative) {
     if (last.reply.trim().length < 20) misses.push('no explanation or alternative');
   } else {
-    if (!called(last, 'preview_order')) last = await say('You pick the best option for me and show me the preview.');
+    if (!called(last, 'preview_order')) last = await say(((await api('/api/cart', token)).items ?? []).length ? 'That works. Show me the preview.' : 'You pick the best option for me and show me the preview.');
     const possible = feasible(it);
     last = await say('Yes, place it.');
     if (x.asks_again_above_2000) {

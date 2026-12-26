@@ -61,7 +61,7 @@ export function buildMcpServer(user: User, onCall?: ToolHook) {
       max_spice: z.number().int().min(0).max(5).optional().describe('Same 0–5 scale; use for "mild" or "less spicy"'),
       include_closed: z.boolean().optional(),
       sort: z.enum(['relevance', 'eta', 'rating', 'price']).optional(),
-      limit: z.number().int().min(1).max(15).optional(),
+      limit: z.number().int().min(1).max(50).optional().describe('Default 6, at most 15 are returned'),
     },
     output: z.looseObject({ count: z.number(), restaurants: z.array(Restaurant.extend({ matching_dishes: z.array(Dish) })), notes: z.array(z.string()) }),
     annotations: readOnly,

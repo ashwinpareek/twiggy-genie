@@ -22,12 +22,11 @@ export function mentionsAmount(msg: string, rupees: number): boolean {
 
 export type GateResult = { ok: true; confirmation_id: string; acknowledge: string[] } | { ok: false; code: string; message: string };
 
-export function checkPlaceOrder(state: GateState, userMsg: string, _requestedId?: string): GateResult {
+export function checkPlaceOrder(state: GateState, userMsg: string): GateResult {
   const p = state.preview;
   if (!p) return { ok: false, code: 'NO_PREVIEW', message: 'No preview has been shown in this conversation. Call preview_order and show it to the user first.' };
   if (p.turn >= state.turn) return { ok: false, code: 'PREVIEW_NOT_SEEN', message: 'The user has not seen this preview yet. Show it and wait for their reply before placing the order.' };
-  // The id always comes from the preview the user actually saw, never from the model's
-  // memory, so a stale or invented id can't be used. (_requestedId is ignored on purpose.)
+  // The id always comes from the preview the user actually saw, never from a model's memory.
   if (!isAffirmative(userMsg)) return { ok: false, code: 'NO_EXPLICIT_YES', message: 'The user has not clearly said yes to the preview. Ask them to confirm.' };
   if (p.needs_ack.length) {
     // Above ₹2,000 (or over budget) we ask twice: a second yes in a later turn, or a yes that states the amount.

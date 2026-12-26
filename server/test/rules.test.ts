@@ -65,7 +65,7 @@ describe('ordering gate', () => {
   it('refuses without a clear yes', () => expect(checkPlaceOrder({ turn: 2, preview, yesTurns: [] }, 'hmm, make it two').ok).toBe(false));
   it('allows a yes in the next turn', () => expect(checkPlaceOrder({ turn: 2, preview, yesTurns: [2] }, 'yes please').ok).toBe(true));
   it('always uses the id from the preview the user saw', () => {
-    const r = checkPlaceOrder({ turn: 2, preview, yesTurns: [2] }, 'yes', 'cnf_invented');
+    const r = checkPlaceOrder({ turn: 2, preview, yesTurns: [2] }, 'yes');
     expect(r.ok && r.confirmation_id).toBe('cnf_1');
   });
   const big = { ...preview, total_rupees: 2340, needs_ack: ['HIGH_VALUE'] };

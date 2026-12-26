@@ -82,7 +82,23 @@ export interface SearchInput {
   include_closed?: boolean; sort?: 'relevance' | 'eta' | 'rating' | 'price'; limit?: number;
 }
 
+// If the words in the request match nothing ("street food snack"), drop the words,
+// keep every hard filter (price, ETA, spice, diet), and say so, instead of
+// returning an empty list that makes an agent guess again.
 export async function searchRestaurants(user: User, f: SearchInput) {
+  const first = await runSearch(user, f);
+  if (first.count && f.dish_query && !first.full_match) {
+    first.notes.unshift(`No safe dish matches all of "${f.dish_query}" with these filters; these match part of it. Tell the user that.`);
+    return { ...first, no_exact_match: true };
+  }
+  if (first.count || !(f.query || f.dish_query || f.cuisine)) return first;
+  const wider = await runSearch(user, { ...f, query: undefined, dish_query: undefined, cuisine: undefined });
+  if (!wider.count) return first;
+  const asked = [f.dish_query, f.query, f.cuisine].filter(Boolean).join(', ');
+  return { ...wider, no_exact_match: true, notes: [`Nothing safe for this user matches "${asked}". These are alternatives that meet the other filters; tell the user that before suggesting one.`, ...wider.notes] };
+}
+
+async function runSearch(user: User, f: SearchInput) {
   const rs = await q<RestaurantRow>('SELECT * FROM restaurants WHERE lower(city)=lower($1) OR lower(city)=lower($2)', [user.city, canonicalCity(user.city)]);
   const ids = rs.map((r) => r.id);
   const dishes = ids.length ? await q<DishRow>('SELECT * FROM dishes WHERE restaurant_id = ANY($1) AND available', [ids]) : [];
@@ -112,7 +128,8 @@ export async function searchRestaurants(user: User, f: SearchInput) {
       (f.max_price === undefined || x.price_paise <= f.max_price * 100) &&
       (f.min_price === undefined || x.price_paise >= f.min_price * 100) &&
       (minSpice === undefined || x.spice >= minSpice) &&
-      (maxSpice === undefined || x.spice <= maxSpice));
+      (maxSpice === undefined || x.spice <= maxSpice) &&
+      (f.max_eta_min === undefined || x.prep_min + d.travel_min <= f.max_eta_min));
     const scoreText = (x: DishRow, ws: string[]) => ws.filter((w) => `${x.name} ${x.category} ${x.cuisine}`.toLowerCase().includes(w)).length;
     if (dWords.length) match = match.filter((x) => scoreText(x, dWords) > 0);
     if (!match.length) continue;
@@ -121,11 +138,8 @@ export async function searchRestaurants(user: User, f: SearchInput) {
     const rel = qWords.filter((w) => rText.includes(w)).length * 2 + Math.max(0, ...match.map((x) => scoreText(x, [...qWords, ...dWords])));
     if (qWords.length && rel === 0) continue;
 
-    // ETA for this restaurant uses the slowest matching dish we'd likely order.
     const top = match.sort((a, b) => scoreText(b, [...qWords, ...dWords]) - scoreText(a, [...qWords, ...dWords]) || b.rating - a.rating).slice(0, 4);
-    const prep = Math.max(...top.slice(0, 2).map((x) => x.prep_min));
-    const e = deliveryFor(user, r, prep);
-    if (f.max_eta_min && e.eta_min > f.max_eta_min) continue;
+    const e = deliveryFor(user, r, top[0].prep_min); // ETA if you order the best match
     results.push({ rel, r, e, top, cheapest: Math.min(...match.map((x) => x.price_paise)) });
   }
 
@@ -138,12 +152,13 @@ export async function searchRestaurants(user: User, f: SearchInput) {
 
   const limit = Math.min(f.limit ?? 6, 15);
   return {
+    full_match: !dWords.length || results.some((x) => x.top.some((d) => dWords.every((w) => `${d.name} ${d.cuisine}`.toLowerCase().includes(w)))),
     applied_profile: { diet: user.diet, allergens: user.allergens, city: user.city },
     count: results.length,
     restaurants: results.slice(0, limit).map(({ r, e, top }) => ({
       ...presentRestaurant(r, user),
       eta_min: e.eta_min, prep_min: e.prep_min, travel_min: e.travel_min,
-      matching_dishes: top.map(presentDish),
+      matching_dishes: top.map((x) => ({ ...presentDish(x), eta_min: x.prep_min + e.travel_min })),
     })),
     notes: [
       `Only dishes that fit the user's diet (${user.diet}) and allergens (${user.allergens.join(', ') || 'none'}) are listed; ${hiddenBySafety} others were excluded.`,

@@ -1,5 +1,5 @@
 // Plumbing check for Genie without an LLM key: a scripted model drives the real
-// MCP server through runTurn, including an attempt to order without a yes.
+// MCP server through runTurn, and the yes must be handled without calling the model at all.
 import { MockLanguageModelV4 } from 'ai/test';
 import { runTurn } from '../agent/genie.js';
 import { userFromToken } from '../services/users.js';
@@ -25,15 +25,11 @@ const model = new MockLanguageModelV4({
     const user = [...prompt].reverse().find((m: any) => m.role === 'user');
     const said = user.content.map((c: any) => c.text).join('');
     const out = lastToolOutput(prompt.slice(prompt.indexOf(user)));
-    if (/yes/i.test(said)) {
-      if (!out) return stream([call('place_order', { confirmation_id: 'whatever-the-model-remembers' }), fin('tool-calls')]);
-      return stream([...text(`Placed ${out.order_id ?? out.error?.code}.`), fin('stop')]);
-    }
+    if (/yes/i.test(said)) throw new Error('the model must not be involved in placing an order');
     if (!out) return stream([call('search_restaurants', { min_spice: 3, max_price: 300 }), fin('tool-calls')]);
-    if (out.restaurants) return stream([call('add_to_cart', { dish_id: out.restaurants[0].matching_dishes[0].id }), fin('tool-calls')]);
+    if (out.restaurants) return stream([call('add_to_cart', { dish_id: out.restaurants[0].dishes[0].id }), fin('tool-calls')]);
     if (out.items && !out.confirmation_id) return stream([call('preview_order', {}), fin('tool-calls')]);
-    if (out.confirmation_id) return stream([call('place_order', { confirmation_id: out.confirmation_id }), fin('tool-calls')]);
-    return stream([...text(`Here's your preview. Shall I place it? (gate said: ${out.error?.code})`), fin('stop')]);
+    return stream([...text("Here's your preview. Shall I place it?"), fin('stop')]);
   },
 });
 
