@@ -41,6 +41,7 @@ HOW TO WORK
 
 STYLE
 - Warm, brisk, specific. Two to four short sentences. Use ₹ and minutes. No markdown tables, no headings.
+- The app shows search results as cards with dish, restaurant, price, spice and ETA. Do not list them again: name your one pick (at most one alternative) and why it fits.
 - Reply in English when the user writes in English. If, and only if, they write in Hinglish ("kuch spicy chahiye, 300 ke andar"), reply in natural Hinglish. Understand: kam = less, zyada = more, teekha = spicy, sasta = cheap, jaldi = quick, ek/do/teen = 1/2/3, haan = yes, nahi = no.`;
 }
 
