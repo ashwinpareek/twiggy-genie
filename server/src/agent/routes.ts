@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { one, q } from '../db/index.js';
 import { runTurn, trimHistory, type GenieEvent } from './genie.js';
@@ -42,6 +42,24 @@ export function chatRouter() {
       chips.push('kuch teekha chahiye, 300 ke andar');
       res.json({ slot: tod.slot, weather: w, hint: suggestionHint(tod.slot, w), chips: chips.slice(0, 5), usual: mem?.usual ?? null });
     } catch (e) { next(e); }
+  });
+
+  // Voice input for browsers without speech recognition. The clip is not stored.
+  r.post('/transcribe', rateLimit('transcribe', 10, 60_000, (req) => req.user!.id), express.raw({ type: ['audio/*', 'video/*'], limit: '3mb' }), async (req, res) => {
+    const fail = (status: number, message: string) => res.status(status).json({ ok: false, error: { code: 'TRANSCRIBE_FAILED', message } });
+    if (!process.env.GROQ_API_KEY) return fail(503, 'Voice input is not set up on this server. Please type instead.');
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return fail(400, 'I didn’t hear anything. Tap the mic and speak.');
+    const type = (req.headers['content-type'] ?? 'audio/webm').split(';')[0];
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(req.body)], { type }), `clip.${/mp4/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm'}`);
+    form.append('model', 'whisper-large-v3-turbo');
+    form.append('language', 'en'); // Hinglish comes back in Latin letters
+    form.append('prompt', 'Food order in English or Hinglish: paneer, biryani, dosa, teekha, 300 ke andar.');
+    try {
+      const out = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form, signal: AbortSignal.timeout(20_000) });
+      if (!out.ok) { console.warn('transcribe', out.status, (await out.text()).slice(0, 160)); return fail(502, out.status === 429 ? 'Voice input is busy right now. Please type instead.' : 'I couldn’t transcribe that. Please type instead.'); }
+      res.json({ text: String(((await out.json()) as any).text ?? '').trim() });
+    } catch { fail(502, 'I couldn’t transcribe that. Please type instead.'); }
   });
 
   r.post('/chat', rateLimit('chat', 40, 60_000, (req) => req.user!.id), async (req, res, next) => {

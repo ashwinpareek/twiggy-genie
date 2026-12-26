@@ -71,7 +71,7 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
       <section className="receipt cart">
         <div className="rc-head">
           <b>YOUR CART</b>
-          <span className="rc-dim">{cart?.restaurant ? `${cart.restaurant.name} · ${cart.restaurant.area}` : 'nothing yet'}</span>
+          <span className="rc-dim">{cart?.restaurant ? [cart.restaurant.name, cart.restaurant.area].filter(Boolean).join(" · ") : 'nothing yet'}</span>
         </div>
         {!cart || cart.empty ? (
           <p className="cart-empty rc-dim">Dishes Genie adds show up here, already checked against your diet and allergies.</p>

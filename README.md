@@ -66,7 +66,7 @@ Every tool has typed input and output schemas and MCP annotations (`readOnlyHint
 | G1 Streaming replies with a readable tool trace | Done | `web/src/components/Trace.tsx` |
 | G2 Preference memory ("your usual from …") | Done | `server/src/agent/context.ts` |
 | G3 Live order tracking pushed to the chat (SSE) | Done | `/api/events`, `web/src/pages/Genie.tsx` |
-| Bonus: voice in and out | Done (Chrome, Edge, Safari) | `web/src/components/useVoice.ts` |
+| Bonus: voice in and out | Done. Browser speech recognition, with Whisper transcription as backup. Needs microphone permission | `web/src/components/useVoice.ts`, `/api/transcribe` |
 | Bonus: Hinglish | Done | system prompt + Hinglish yes/no in `gate.ts` |
 | Bonus: group orders from a shared link | Done | `server/src/http/group.ts`, `web/src/pages/Group.tsx` |
 | Bonus: time of day and weather suggestions | Done | `server/src/agent/context.ts` (Open-Meteo) |

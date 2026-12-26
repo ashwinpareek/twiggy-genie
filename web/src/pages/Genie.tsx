@@ -170,6 +170,7 @@ export default function Genie() {
             ) : msgs.map((m, i) => <Message key={i} m={m} onAsk={send} busy={busy} last={i === msgs.length - 1} />)}
           </div>
 
+          {voice.error && <p className="g-voice-error" role="alert">{voice.error}</p>}
           <form className="g-compose" onSubmit={(e) => { e.preventDefault(); send(input); }}>
             {voice.supported && (
               <button type="button" className={`g-icon ${voice.listening ? 'on' : ''}`} onClick={voice.toggle} aria-pressed={voice.listening} aria-label={voice.listening ? 'Stop listening' : 'Speak your order'}>
@@ -178,7 +179,7 @@ export default function Genie() {
             )}
             <label className="sr-only" htmlFor="g-input">Message Genie</label>
             <input id="g-input" value={voice.listening ? voice.interim || input : input} onChange={(e) => setInput(e.target.value)}
-              placeholder={voice.listening ? 'Listening…' : 'What are you hungry for?'} autoComplete="off" maxLength={1000} />
+              placeholder={voice.transcribing ? 'Writing that down…' : voice.listening ? 'Listening… tap the mic when done' : 'What are you hungry for?'} autoComplete="off" maxLength={1000} />
             <button type="button" className={`g-icon ${speak ? 'on' : ''}`} onClick={() => { setSpeak(!speak); if (speak) speechSynthesis.cancel(); }} aria-pressed={speak} aria-label="Read replies aloud">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>
             </button>
