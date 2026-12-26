@@ -61,7 +61,7 @@ export function fallbackModel(specs: string[], meter: Meter): LanguageModel {
   const choices = specs.map(pickModel);
 
   async function open(c: ModelChoice, options: any) {
-    const effort = /gpt-oss/.test(c.id) ? { groq: { reasoningEffort: 'low' } } : /qwen/.test(c.id) ? { groq: { reasoningFormat: 'parsed' } } : {};
+    const effort = /gpt-oss/.test(c.id) ? { groq: { reasoningEffort: 'low' } } : /qwen/.test(c.id) ? { groq: { reasoningEffort: 'none' } } : {};
     const res = await (c.model as any).doStream({ ...options, providerOptions: { ...options.providerOptions, ...effort } });
     // Hold the stream until real output starts. Groq reports a malformed tool call
     // as an error inside the stream, and nothing has reached the user by then.

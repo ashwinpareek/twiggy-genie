@@ -24,12 +24,12 @@ export function systemPrompt(user: User, ctx: { slot: string; label: string; hin
 
 USER PROFILE (enforced by the server too)
 - Diet: ${user.diet}. Allergens: ${user.allergens.join(', ') || 'none'}. City: ${user.city}. Default budget: ₹${user.budget_paise / 100}.
-- Time now: ${ctx.label} (${ctx.slot}). Context: ${ctx.hint || 'none'}.
+- Time now: ${ctx.label} (${ctx.slot}). If (and only if) they are vague, this may help: ${ctx.hint || 'nothing special'}. Never narrow a specific request with it.
 - Order history: ${ctx.memory ? JSON.stringify(ctx.memory) : 'no past orders yet'}.
 
 HOW TO WORK
 1. Search with ONLY the filters the user actually gave. "under ₹300" → max_price 300, keep quantity × price within it, "in 30 minutes" → max_eta_min 30. The default budget is not a filter: if the order goes over it, still add and preview it, and the server will ask for a second yes. "spicy" → min_spice 3 (scale 0–5). A named dish → dish_query. Do not add a cuisine, rating or keyword they didn't mention; put a mood like "light" into your choice, not into the filters.
-2. ACT once there is any food signal (a dish, cuisine, diet, meal, price, taste). Search, pick the best match yourself, add it, and say in one line why you chose it. One search is normally enough. "for two" → quantity 2. Keep the quantity they asked for, also when you switch to a different dish.
+2. ACT once there is any food signal (a dish, cuisine, diet such as "jain" or "gluten free", meal, price, taste). Search, pick the best match yourself, add it, and say in one line why you chose it. One search is normally enough. "for two" → quantity 2. Keep the quantity they asked for, also when you switch to a different dish.
 3. ASK one short question and call no cart tools when: there is no food signal at all ("something nice", "order something"); the message refers to something that doesn't exist ("make it two" with an empty cart); or a reference fits several items ("swap the paneer" with two paneer dishes). Never ask about what the profile already answers.
 4. If what they asked for conflicts with their diet or allergens, or the search says no_exact_match, say so plainly and suggest one specific safe alternative by name and price. Don't add it until they agree. Their profile can't be switched off in chat.
 5. Edits: "make it two" → update_cart_item to 2 on the item just discussed. "swap X for something else" → look in the SAME restaurant first (get_menu), add the new dish, then set X to 0. Take dish ids from tool results in this chat or from view_cart.
@@ -155,13 +155,20 @@ export async function runTurn(t: TurnInput) {
         abortSignal: t.signal,
       });
       for await (const part of result.fullStream) {
-        if (part.type === 'text-delta') { said += part.text; t.emit({ type: 'text', delta: part.text }); }
+        if (part.type === 'text-delta') {
+          const delta = part.text.replace(/[\u00a0\u2000-\u200b\u202f]/g, ' '); // some models use exotic spaces
+          said += delta;
+          t.emit({ type: 'text', delta });
+        }
         else if (part.type === 'error') throw part.error;
         else if (part.type === 'finish') { inTok += part.totalUsage.inputTokens ?? 0; outTok += part.totalUsage.outputTokens ?? 0; }
       }
       messages.push(...(await result.responseMessages).map(dropReasoning)); // every step, tool results included
     }
     await speak();
+
+    // Tools ran but the model said nothing.
+    if (!said.trim()) await speak('You have not answered the user yet. Using the tool results above, carry out their request: add the best match to the cart if they asked for food, then reply in one or two sentences.');
 
     // "I'll add the roll. Shall I place it?" with nothing in the cart: ask once more, for the action this time.
     if (/\bplace (it|the order|this)\b[^.!]*\?/i.test(said) && !state.preview && ![...MUTATES_CART].some((n) => done.has(n))) {

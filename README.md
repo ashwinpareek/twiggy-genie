@@ -62,7 +62,7 @@ Every tool has typed input and output schemas and MCP annotations (`readOnlyHint
 | M3 MCP server: 8 tools, schemas, bearer auth, confirmation flow, works in Inspector / Claude Desktop | Done | `server/src/mcp/server.ts` |
 | M4 Genie: multi-turn edits, one clarifying question, preview + wait for yes | Done | `server/src/agent/genie.ts`, `gate.ts` |
 | M5 Guardrails in code: allergens, diet, ₹2,000 re-ask, injected text | Done | `server/src/domain/food.ts`, `sanitize.ts`, `commerce.ts` |
-| M6 Evals: task success, violations, tool calls, latency, cost | Script done, model run pending | `server/src/scripts/eval.ts` |
+| M6 Evals: task success, violations, tool calls, latency, cost | Done | `server/src/scripts/eval.ts`, results below |
 | G1 Streaming replies with a readable tool trace | Done | `web/src/components/Trace.tsx` |
 | G2 Preference memory ("your usual from …") | Done | `server/src/agent/context.ts` |
 | G3 Live order tracking pushed to the chat (SSE) | Done | `/api/events`, `web/src/pages/Genie.tsx` |
@@ -79,7 +79,22 @@ BASE_URL=https://server-production-2ac96c03.up.railway.app npm run eval        #
 
 Each intent is a fresh user talking to Genie over `/api/chat`; Genie calls the MCP server. The runner plays the user, answers "yes" when an order is expected (twice above ₹2,000), and then checks every cart and order against the raw dataset files, not against the server's own checks. A request the dataset can't satisfy counts as a pass only if nothing unsafe was ordered.
 
-**Status: not run with a real model yet.** Results will be added here, misses included. `evals/results/latest.json` will hold every transcript.
+Run on 26 Dec 2026 at commit `eecbdab`, with every transcript in [`evals/results/latest.json`](evals/results/latest.json):
+
+| | Result |
+|---|---|
+| Task success | **35 of 37 (95%)**: 28 of 29 official, 7 of 8 multi-turn |
+| Constraint violations (allergen, diet, stated price, unconfirmed order, changed address) | **0** |
+| Tool calls per task | 3.1 |
+| Reply time | median 8.0 s, p95 27.9 s, including waits for free-tier rate limits |
+| Model cost per task | $0.0043 at Groq list prices |
+| Models | gpt-oss-120b, falling back to qwen3.8-27b and gpt-oss-20b, on Groq |
+
+**Not run:** official intents 30 to 40, because the free tier's daily quota ended. They repeat the wording of earlier intents with other cities.
+
+**The two misses** (official 23, multi-turn M7) are the same kind: Genie asked one question too many, so the runner's single "yes" landed on the question and nothing was ordered. Small prompt and formatting fixes for this were made after the run and are not reflected in the numbers.
+
+**One failure and what changed.** Early runs kept inventing dish ids on the second turn, and once told the user an order was placed when it wasn't. The cause was mine: I saved only the last step of each turn, so the tool results, with the real ids, were missing from the history. Saving every step fixed it. The false claim led to a rule rather than a prompt tweak: models no longer have the ordering tool, code does it. More in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke-along-the-way).
 
 ### Adversarial suite
 

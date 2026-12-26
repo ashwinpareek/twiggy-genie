@@ -203,6 +203,11 @@ export default function Genie() {
   );
 }
 
+// The only markdown Genie's models use is **bold**.
+function Rich({ text }: { text: string }) {
+  return <>{text.trim().split(/\*\*(.+?)\*\*/g).map((s, i) => (i % 2 ? <strong key={i}>{s}</strong> : s))}</>;
+}
+
 function greeting(slot?: string) {
   if (slot === 'breakfast') return 'Good morning';
   if (slot === 'lunch') return 'Lunch time';
@@ -218,7 +223,7 @@ function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void;
   return (
     <div className="msg bot">
       <Trace tools={m.tools} />
-      {(m.text || m.live) && <p className={m.live && !m.text ? 'thinking' : ''}>{m.text || (m.tools.length ? '' : 'Thinking')}{m.live && <span className="caret" aria-hidden="true" />}</p>}
+      {(m.text || m.live) && <p className={m.live && !m.text ? 'thinking' : ''}>{m.text ? <Rich text={m.text} /> : m.tools.length ? '' : 'Thinking'}{m.live && <span className="caret" aria-hidden="true" />}</p>}
       {p && (
         <div className="receipt preview">
           <div className="rc-head"><b>PLEASE CONFIRM</b><span className="rc-dim">{p.summary.restaurant?.name} · {p.summary.eta_min} min</span></div>
@@ -236,7 +241,7 @@ function Message({ m, onAsk, busy, last }: { m: Msg; onAsk: (t: string) => void;
         </div>
       )}
       {m.error && <p className="msg-error" role="alert">{m.error}</p>}
-      {m.usage && <div className="usage">{m.usage.tool_calls} tool calls · {(m.usage.ms / 1000).toFixed(1)} s · ${m.usage.cost_usd.toFixed(4)}</div>}
+      {m.usage && <div className="usage">{m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? '' : 's'} · {(m.usage.ms / 1000).toFixed(1)} s · {m.usage.model === 'code' ? 'no model used' : `$${m.usage.cost_usd.toFixed(4)}`}</div>}
     </div>
   );
 }

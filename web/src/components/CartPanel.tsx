@@ -53,7 +53,7 @@ export function CartPanel({ cart, order, guards, onCart, onAsk }: {
           ) : (
             <ol className="track-steps">
               {STAGES.map((s, i) => (
-                <li key={s} className={i < stage ? 'done' : i === stage ? 'now' : ''}>
+                <li key={s} className={i < stage || order.status === 'DELIVERED' ? 'done' : i === stage ? 'now' : ''}>
                   <span className="ts-dot" aria-hidden="true" />{STAGE_LABEL[s]}
                 </li>
               ))}

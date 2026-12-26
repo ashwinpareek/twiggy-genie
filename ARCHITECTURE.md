@@ -89,6 +89,7 @@ One deployable: Express serves the built React app, the REST API and `/mcp`. Gen
 
 ## What broke along the way
 
+- **Tool results vanished between turns.** The SDK's `response.messages` holds only the final step, so the ids Genie had just seen were gone on the next turn and models made up new ones (`c001`, `kitchen-17`). Found by reading eval transcripts and then the stored history. It now saves `responseMessages`, and `smoke-genie.ts` fails if tool results go missing.
 - **The gate trusted the model's memory.** It compared the confirmation id the model passed with the one from the preview, so a real "yes" failed when the model misremembered the id. It now always uses the id from the preview the user saw. Found by `smoke-genie.ts`.
 - **A model said "your order is confirmed" when nothing was ordered.** Found by the evals on official intent 5, with the smallest fallback model. It had also skipped the preview. Three changes: code adds the preview after any cart change, code handles the yes, and if the model's text claims an order that doesn't exist, the app appends a correction (`claimsOrderPlaced`). That model was dropped.
 - **A yes could answer the wrong question.** Preview, then "want a dessert too?", then "yes" would have placed the order. The gate now accepts a yes only for the preview shown immediately before it. Found by reading the gate while fixing the bug above.

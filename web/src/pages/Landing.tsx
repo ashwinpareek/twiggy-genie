@@ -143,7 +143,7 @@ export default function Landing() {
       <section className="lp-evals" id="evals">
         <div className="lp-sec-head">
           <h2>Measured, misses included.</h2>
-          <p>The eval script plays the user for all 40 official intents and 8 multi-turn ones, end to end, then checks every cart and order against the raw dataset.</p>
+          <p>The eval script plays the user through the official sample intents and a multi-turn set, end to end, then checks every cart and order against the raw dataset.</p>
         </div>
         <EvalBoard data={evals} />
       </section>
