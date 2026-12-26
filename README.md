@@ -144,9 +144,13 @@ Data: the official dataset (v1) is in `data/`, unmodified. The server loads it o
 
 ## AI usage log
 
-| Area | How AI was used |
-|---|---|
-| Planning | Asked Claude, ChatGPT, Gemini, DeepSeek and Grok how to approach the brief and compared their answers |
-| Code | Claude wrote the backend, MCP server, agent, web app, tests and eval runner in a chat session, from the brief and my direction on scope and design |
-| UI | Claude designed it, after critiques from ChatGPT, DeepSeek and Grok (Gemini declined to answer); dish photos are from Wikimedia Commons, credited in `web/public/photo-credits.html`, with SVG drawings by Claude in `web/src/components/DishArt.tsx` as the fallback; the footer wordmark is adapted from my own motion library |
-| Docs | Drafted by Claude |
+This project is a collaboration between me (Ashwin) and Claude. I set the direction, made the product decisions and tested it by using it; Claude wrote the code and drafted the docs.
+
+| Area | My part | AI's part |
+|---|---|---|
+| Planning | Set the priorities (the brief first, then its bonuses, then extras) and had several models compared | Claude, ChatGPT, Gemini, DeepSeek and Grok suggested approaches; Claude combined them |
+| Code | Scope, direction and feedback | Claude wrote the backend, MCP server, agent, web app, tests and eval runner |
+| UI | Set the look I wanted, rejected versions that felt wrong, asked for real food photos; the footer wordmark comes from my own motion library | Claude designed and built it, after critiques from ChatGPT, DeepSeek and Grok. Dish photos are from Wikimedia Commons, credited in `web/public/photo-credits.html`, with SVG drawings by Claude as the fallback |
+| Testing | Used the live app on my laptop and found problems the tests missed: a hero that overlapped on short screens, options that filled the cart, idli offered for dinner, a silent microphone | Claude fixed them and wrote the unit, attack and eval suites |
+| Deployment | Created the repo, the Railway project and the model key | Claude configured the service and database |
+| Docs | Asked for the final checks | Drafted by Claude |
