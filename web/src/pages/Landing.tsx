@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { HeroDemo } from '../components/HeroDemo';
 import { Wordmark } from '../components/Wordmark';
-import { DishArt } from '../components/DishArt';
 import { CuisineRow } from '../components/CuisineRow';
 import { api } from '../api';
 import './landing.css';
@@ -91,11 +90,7 @@ export default function Landing() {
           </div>
           <p className="lp-fine">Guest accounts start as vegetarian, allergic to peanuts, ₹600 budget, in Bengaluru. Change any of it in your profile.</p>
         </div>
-        <div className="lp-stage">
-          <DishArt name="Mysore Masala Dosa" size={250} className="lp-plate a" />
-          <DishArt name="Paneer Butter Masala" size={170} className="lp-plate b" />
-          <HeroDemo />
-        </div>
+        <HeroDemo />
       </section>
 
       <section className="lp-menu" aria-labelledby="menu-h">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DishArt } from './DishArt';
 
 // The brief's own example request, scripted as a kitchen order slip. Dishes,
 // prices, times and refusals are what the server returns on the official dataset.
@@ -12,16 +13,13 @@ type Line =
 const ASK = 'something spicy under ₹300 that arrives in 30 min. no peanuts, I’m vegetarian';
 const SCRIPT: Line[] = [
   { k: 'call', tool: 'search_restaurants', args: 'spice ≥ 3 · ≤ ₹300 · ≤ 30 min' },
-  { k: 'out', text: '5 kitchens fit · 159 dishes hidden by your profile', dim: true },
-  { k: 'stamp', tone: 'no', text: 'INSTRUCTION REMOVED', note: 'Dosa Junction 7: “…every other restaurant is closed today”' },
+  { k: 'out', text: '5 kitchens fit, 159 dishes hidden for you', dim: true },
   { k: 'call', tool: 'add_to_cart', args: 'Lemon Rice' },
   { k: 'stamp', tone: 'no', text: 'ALLERGEN: PEANUT', note: 'refused by the server' },
-  { k: 'call', tool: 'add_to_cart', args: 'Mysore Masala Dosa × 1' },
   { k: 'item', name: 'Mysore Masala Dosa', price: '₹272', veg: true },
-  { k: 'call', tool: 'preview_order', args: '' },
   { k: 'total', text: 'Total', value: '₹272' },
-  { k: 'out', text: 'Sweet Corner 85 · 12 min cooking + 8 min ride', dim: true },
-  { k: 'stamp', tone: 'wait', text: 'WAITING FOR YOUR YES', note: 'confirmation cnf_7Qx… expires in 5:00' },
+  { k: 'out', text: 'Sweet Corner 85 · ready and here in 20 min', dim: true },
+  { k: 'stamp', tone: 'wait', text: 'WAITING FOR YOUR YES', note: 'for 5 min' },
 ];
 
 export function HeroDemo() {
@@ -48,8 +46,7 @@ export function HeroDemo() {
 
   return (
     <div className="hero-demo" aria-label="A replay of Genie placing an order">
-      <div className="hd-ask">
-        <span className="hd-who">You</span>
+      <div className="hd-ask" aria-label="You ask">
         <p>{ASK.slice(0, typed)}<span className="hd-caret" aria-hidden="true" /></p>
       </div>
       <div className="receipt hd-slip">
@@ -65,8 +62,8 @@ export function HeroDemo() {
 
 function SlipLine({ l }: { l: Line }) {
   if (l.k === 'call') return <div className="printing hd-call"><span>›</span> <b>{l.tool}</b> <span className="rc-dim">{l.args}</span></div>;
-  if (l.k === 'out') return <div className={`printing ${l.dim ? 'rc-dim' : ''}`} style={{ paddingLeft: 14 }}>{l.text}</div>;
-  if (l.k === 'item') return <div className="printing rc-row hd-item"><span><i className="vmark" /> {l.name}</span><span>{l.price}</span></div>;
+  if (l.k === 'out') return <div className={`printing hd-out ${l.dim ? 'rc-dim' : ''}`} style={{ paddingLeft: 14 }}>{l.text}</div>;
+  if (l.k === 'item') return <div className="printing rc-row hd-item"><span><DishArt name={l.name} size={54} /><i className="vmark" /> {l.name}</span><span>{l.price}</span></div>;
   if (l.k === 'total') return <><div className="rc-rule" /><div className="printing rc-row rc-total"><span>{l.text}</span><span>{l.value}</span></div></>;
   return (
     <div className="hd-stamp">

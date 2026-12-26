@@ -65,7 +65,16 @@ export default function Genie() {
     return () => es.close();
   }, [me]);
 
-  useEffect(() => { if (msgs.length) streamRef.current?.scrollTo({ top: streamRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
+  useEffect(() => { 
+    // Keep the latest question at the top, so a long reply never pushes its own bill out of view.
+    const box = streamRef.current;
+    if (!box || !msgs.length) return;
+    const asks = box.querySelectorAll<HTMLElement>('.msg.user');
+    const ask = asks[asks.length - 1];
+    const end = msgs[msgs.length - 1].role === 'event' || !ask;
+    const top = end ? box.scrollHeight : box.scrollTop + ask.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
+    box.scrollTo({ top, behavior: 'smooth' });
+  }, [msgs]);
 
   const patchLast = useCallback((fn: (m: Extract<Msg, { role: 'assistant' }>) => void) => {
     setMsgs((all) => {
