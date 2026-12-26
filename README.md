@@ -96,7 +96,7 @@ Run on 26 Dec 2026 at commit `eecbdab`, with every transcript in [`evals/results
 
 **Not run:** official intents 30 to 40, because the free tier's daily quota ended. They repeat the wording of earlier intents with other cities.
 
-**The two misses** (official 23, multi-turn M7) are the same kind: Genie asked one question too many, so the runner's single "yes" landed on the question and nothing was ordered. Small prompt and formatting fixes for this were made after the run and are not reflected in the numbers.
+**The two misses** (official 23, multi-turn M7) are the same kind: Genie asked one question too many, so the runner's single "yes" landed on the question and nothing was ordered. Changes made after the run are not reflected in the numbers: small prompt fixes for this, the `meal` filter, and the rule that asking for options never touches the cart.
 
 **When no model is available** (daily quota, outage), Genie falls back to plain rules in `agent/basic.ts` over the same MCP tools, and tells the user so. It handles all 48 intents with 0 violations at a 0.1 s median (`npm run eval -- --basic`). It was tuned on those same intents, so treat that as a regression test, not as a measure of how well it understands people.
 
@@ -113,7 +113,7 @@ BASE_URL=https://server-production-2ac96c03.up.railway.app npm run attack -w ser
 ### Unit tests
 
 ```bash
-npm test     # 47 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, ETA, opening hours
+npm test     # 79 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, looking vs ordering, meals, ETA, opening hours
 ```
 
 ## Run it locally
