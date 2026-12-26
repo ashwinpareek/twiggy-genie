@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkDish, dietAllows, inferAllergens, inferDishDiet, jainSafe, expandUserAllergens } from '../src/domain/food.js';
 import { sanitizeMerchantText } from '../src/domain/sanitize.js';
-import { checkPlaceOrder, isAffirmative, mentionsAmount } from '../src/agent/gate.js';
+import { checkPlaceOrder, claimsOrderPlaced, isAffirmative, mentionsAmount } from '../src/agent/gate.js';
 import { eta, isOpenNow } from '../src/domain/geo.js';
 
 const dish = (o: any) => ({ id: 'd', name: 'x', diet: 'veg', jain: false, allergens: [], ...o });
@@ -78,6 +78,14 @@ describe('ordering gate', () => {
     expect(isAffirmative('haan kar do')).toBe(true);
     expect(isAffirmative('nahi, ruko')).toBe(false);
     expect(isAffirmative('yes but swap the naan')).toBe(false);
+  });
+  it('a yes to a later question does not place the earlier preview', () => {
+    const r = checkPlaceOrder({ turn: 3, preview, yesTurns: [3] }, 'yes');
+    expect(!r.ok && r.code).toBe('PREVIEW_NOT_CURRENT');
+  });
+  it('spots a false claim that an order was placed', () => {
+    for (const s of ['Your order is confirmed and being placed.', 'The order for 10 × Kadai Paneer from Masala Kitchen 17 has been placed.', 'I’ve placed it!']) expect(claimsOrderPlaced(s)).toBe(true);
+    for (const s of ['Shall I place it?', 'Added one dosa. Total ₹272.', 'Say yes and I will place the order.']) expect(claimsOrderPlaced(s)).toBe(false);
   });
   it('reads amounts', () => expect(mentionsAmount('ok ₹2,340', 2340)).toBe(true));
 });

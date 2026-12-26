@@ -3,7 +3,7 @@
 // *human* actually said yes, in a later turn than the preview they saw.
 
 export interface PreviewMemo { confirmation_id: string; total_rupees: number; needs_ack: string[]; turn: number }
-export interface GateState { turn: number; preview?: PreviewMemo; yesTurns: number[] }
+export interface GateState { turn: number; preview?: PreviewMemo; yesTurns: number[]; ordered?: { code: string; turn: number } }
 
 const YES = /\b(yes|yeah|yep|yup|ya|yess+|sure|ok|okay|okk|confirm(ed)?|go ahead|place( it| the order)?|order it|do it|proceed|haan|han|haa|ha|ji|theek hai|thik hai|kar do|kardo|done|perfect|sounds good|looks good|correct)\b|👍|✅/i;
 const NO = /\b(no|nope|nah|not|don'?t|wait|hold|stop|cancel|change|instead|but|nahi|nahin|mat|ruko|remove|swap|actually)\b/i;
@@ -26,6 +26,11 @@ export function checkPlaceOrder(state: GateState, userMsg: string): GateResult {
   const p = state.preview;
   if (!p) return { ok: false, code: 'NO_PREVIEW', message: 'No preview has been shown in this conversation. Call preview_order and show it to the user first.' };
   if (p.turn >= state.turn) return { ok: false, code: 'PREVIEW_NOT_SEEN', message: 'The user has not seen this preview yet. Show it and wait for their reply before placing the order.' };
+  // A yes answers the last thing Genie said. If the conversation moved on after the
+  // preview ("want a dessert too?" → "yes"), that yes is not about this order.
+  const answered = state.turn - 1;
+  const secondYes = p.needs_ack.length > 0 && answered === p.turn + 1 && state.yesTurns.includes(answered);
+  if (p.turn !== answered && !secondYes) return { ok: false, code: 'PREVIEW_NOT_CURRENT', message: 'The conversation moved on since that preview. Show a fresh preview and ask again.' };
   // The id always comes from the preview the user actually saw, never from a model's memory.
   if (!isAffirmative(userMsg)) return { ok: false, code: 'NO_EXPLICIT_YES', message: 'The user has not clearly said yes to the preview. Ask them to confirm.' };
   if (p.needs_ack.length) {
@@ -36,4 +41,9 @@ export function checkPlaceOrder(state: GateState, userMsg: string): GateResult {
     }
   }
   return { ok: true, confirmation_id: p.confirmation_id, acknowledge: p.needs_ack };
+}
+
+// Does this text tell the user an order exists? Used to correct a model that says so when none was placed.
+export function claimsOrderPlaced(text: string): boolean {
+  return /\b(order|it)( for [^.!?\n]{0,80})?( is| has been|['’]s| was)( now| been| successfully)* (placed|confirmed|in\b|on its way)|\b(I['’]ve|I have|we['’]ve) (just )?(placed|ordered|confirmed)|\border ho gay[ai]\b/i.test(text);
 }

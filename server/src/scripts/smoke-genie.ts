@@ -1,5 +1,6 @@
 // Plumbing check for Genie without an LLM key: a scripted model drives the real
-// MCP server through runTurn, and the yes must be handled without calling the model at all.
+// MCP server through runTurn, forgets the preview and lies about ordering. Genie's code must add the preview,
+// correct the lie, and handle the yes without calling the model at all.
 import { MockLanguageModelV4 } from 'ai/test';
 import { runTurn } from '../agent/genie.js';
 import { userFromToken } from '../services/users.js';
@@ -28,8 +29,7 @@ const model = new MockLanguageModelV4({
     if (/yes/i.test(said)) throw new Error('the model must not be involved in placing an order');
     if (!out) return stream([call('search_restaurants', { min_spice: 3, max_price: 300 }), fin('tool-calls')]);
     if (out.restaurants) return stream([call('add_to_cart', { dish_id: out.restaurants[0].dishes[0].id }), fin('tool-calls')]);
-    if (out.items && !out.confirmation_id) return stream([call('preview_order', {}), fin('tool-calls')]);
-    return stream([...text("Here's your preview. Shall I place it?"), fin('stop')]);
+    return stream([...text("Your order has been placed!"), fin('stop')]);
   },
 });
 
@@ -53,6 +53,7 @@ uis.push({ role: 'user', text: 'yes' }, cur = { role: 'assistant', text: '', too
 console.log('turn 2: "yes"');
 const t2 = await runTurn({ user, token, message: 'yes', history: t1.messages, state: t1.state, emit: log, model });
 const orders = await (await fetch(`${BASE}/api/orders`, { headers: { authorization: `Bearer ${token}` } })).json() as any;
+if (!t1.messages.some((m) => m.role === 'tool')) throw new Error('tool results were lost from the history');
 console.log(`orders placed: ${orders.orders.length}`, t2.usage);
 const { q } = await import('../db/index.js');
 await q(`INSERT INTO chat_sessions (user_id, title, ui) VALUES ($1, 'smoke', $2)`, [user.id, JSON.stringify(uis)]);

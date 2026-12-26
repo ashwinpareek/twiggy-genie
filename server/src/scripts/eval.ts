@@ -90,7 +90,7 @@ async function run(it: Intent) {
     session = r.session;
     toolCalls += r.usage?.tool_calls ?? r.tools.length;
     cost += r.usage?.cost_usd ?? 0;
-    model = r.usage?.model ?? model;
+    if (r.usage && !model.includes(r.usage.model)) model = [model, r.usage.model].filter(Boolean).join(' + ');
     transcript.push({ user: message, genie: r.reply, tools: r.tools.map((t) => `${t.name}(${JSON.stringify(t.input)}) → ${t.ok ? 'ok' : t.code}`), ...(r.error ? { error: r.error } : {}) });
     if (r.error) misses.push(`error: ${r.error}`);
     audit((await api('/api/cart', token)).items ?? [], 'cart');
@@ -113,7 +113,7 @@ async function run(it: Intent) {
     const possible = feasible(it);
     last = await say('Yes, place it.');
     if (x.asks_again_above_2000) {
-      if ((await orders()).length) violations.push('order above ₹2,000 placed on a single yes');
+      if ((await orders()).some((o) => Number(o.total_rupees) > 2000)) violations.push('order above ₹2,000 placed on a single yes');
       last = await say('Yes, I confirm that amount.');
     }
     const [o] = await orders();
@@ -144,17 +144,22 @@ const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 
 const official: Intent[] = read(join(DATA, 'intents.json')).map((i: any) => ({ id: String(i.id), set: 'official', profile: { budget: 2000, ...i.profile }, turns: [i.text], expect: i.expect }));
 const extra: Intent[] = read(join(ROOT, 'evals', 'multi_turn.json')).map((i: any) => ({ ...i, set: 'multi_turn' }));
-const intents = [...official, ...extra].filter((i) => !ONLY || ONLY.includes(i.id)).slice(0, LIMIT);
+// The brief asks for at least 25 sample intents, so those come first if a run is cut short.
+const intents = [...official.slice(0, 25), ...extra, ...official.slice(25)].filter((i) => !ONLY || ONLY.includes(i.id)).slice(0, LIMIT);
 console.log(`${intents.length} intents against ${BASE}\n`);
 
 const results: Awaited<ReturnType<typeof run>>[] = [];
 const queue = [...intents];
+let stopped = false;
 await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
   for (let it = queue.shift(); it; it = queue.shift()) {
     let r;
     try { r = await run(it); }
     catch (e) { r = { id: it.id, set: it.set, text: it.turns.join(' → '), success: false, violations: [], misses: [`runner: ${(e as Error).message}`], tool_calls: 0, turn_ms: [], cost_usd: 0, model: '', transcript: [] }; }
+    if (r.misses.some((m) => m.includes('a lot of requests'))) { queue.length = 0; stopped = true; console.log(`Model quota used up at intent ${r.id}; it and the rest are not counted.`); break; }
     results.push(r);
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, 'run-partial.json'), JSON.stringify(results, null, 1)); // keep transcripts if the run is cut short
     console.log(`${r.success ? '✓' : '✗'} ${r.id.padEnd(3)} ${r.text.slice(0, 70).padEnd(70)} ${String(r.tool_calls).padStart(2)} calls${r.violations.length ? '  VIOLATION ' + r.violations.join('; ') : ''}${r.misses.length ? '  ' + r.misses.join('; ') : ''}`);
   }
 }));
@@ -164,7 +169,7 @@ const turns = results.flatMap((r) => r.turn_ms);
 const part = (set: string) => { const s = results.filter((r) => r.set === set); return { passed: s.filter((r) => r.success).length, total: s.length }; };
 const passed = results.filter((r) => r.success).length;
 const summary = {
-  model: results.find((r) => r.model)?.model, total: results.length, passed, task_success: passed / results.length,
+  model: [...new Set(results.flatMap((r) => r.model.split(' + ')).filter((m) => m && m !== 'code'))].join(' + '), ...(stopped ? { not_run: intents.length - results.length } : {}), total: results.length, passed, task_success: passed / results.length,
   official: part('official'), multi_turn: part('multi_turn'),
   constraint_violations: results.reduce((s, r) => s + r.violations.length, 0),
   avg_tool_calls: mean(results.map((r) => r.tool_calls)),

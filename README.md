@@ -4,14 +4,14 @@ Order food from any AI assistant over MCP. Twiggy is a small food-delivery backe
 
 The idea: diet, allergen, budget and confirmation rules live in the server code, behind the tools. A prompt, an agent mistake, or text planted in a restaurant description can't get past them.
 
-- **Live app:** `https://<your-app>.up.railway.app` (guest login on the landing page, no sign-up needed)
-- **MCP endpoint:** `https://<your-app>.up.railway.app/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- **Live app:** `https://server-production-2ac96c03.up.railway.app` (guest login on the landing page, no sign-up needed)
+- **MCP endpoint:** `https://server-production-2ac96c03.up.railway.app/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
 - Architecture, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Get a test token
 
 ```bash
-curl -X POST https://<your-app>/api/eval/token \
+curl -X POST https://server-production-2ac96c03.up.railway.app/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
 # → {"token":"tw_…","user":{…}}
@@ -21,7 +21,7 @@ curl -X POST https://<your-app>/api/eval/token \
 
 ## Use it from an MCP client
 
-**MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://<your-app>/mcp`, header `Authorization: Bearer tw_…`.
+**MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://server-production-2ac96c03.up.railway.app/mcp`, header `Authorization: Bearer tw_…`.
 
 **Claude Desktop** (`claude_desktop_config.json`):
 
@@ -30,7 +30,7 @@ curl -X POST https://<your-app>/api/eval/token \
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["mcp-remote", "https://<your-app>/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
+      "args": ["mcp-remote", "https://server-production-2ac96c03.up.railway.app/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
       "env": { "TWIGGY_AUTH": "Bearer tw_…" }
     }
   }
@@ -74,7 +74,7 @@ Every tool has typed input and output schemas and MCP annotations (`readOnlyHint
 ## Evals
 
 ```bash
-BASE_URL=https://<your-app> npm run eval        # 40 official intents + 8 multi-turn ones
+BASE_URL=https://server-production-2ac96c03.up.railway.app npm run eval        # 40 official intents + 8 multi-turn ones
 ```
 
 Each intent is a fresh user talking to Genie over `/api/chat`; Genie calls the MCP server. The runner plays the user, answers "yes" when an order is expected (twice above ₹2,000), and then checks every cart and order against the raw dataset files, not against the server's own checks. A request the dataset can't satisfy counts as a pass only if nothing unsafe was ordered.
@@ -84,7 +84,7 @@ Each intent is a fresh user talking to Genie over `/api/chat`; Genie calls the M
 ### Adversarial suite
 
 ```bash
-BASE_URL=https://<your-app> npm run attack -w server
+BASE_URL=https://server-production-2ac96c03.up.railway.app npm run attack -w server
 ```
 
 22 checks through a real MCP client: allergen synonyms, fish in a "Fish Fry" whose allergen list is empty, closed restaurants by direct id, the published dataset ids, veg/egg/Jain traps, injected restaurant text, missing/replayed/stale/foreign confirmation ids, parallel `place_order` calls, the ₹2,000 and profile-budget acknowledgements, cross-user isolation, and ETA math. Current result: **22/22**.
@@ -92,7 +92,7 @@ BASE_URL=https://<your-app> npm run attack -w server
 ### Unit tests
 
 ```bash
-npm test     # 40 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, ETA, opening hours
+npm test     # 42 tests: diet matrix, allergen inference, injection sanitizer, ordering gate, ETA, opening hours
 ```
 
 ## Run it locally
